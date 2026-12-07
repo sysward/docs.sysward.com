@@ -6,8 +6,11 @@
 //   node scripts/gen-api-reference.mjs --check   fail if the committed page differs
 //
 // npm run gen:api   and   npm run check:api   run the two modes.
-// To refresh the spec first, download https://sysward.com/api/v2/openapi.json
-// into openapi/sysward-v2.json (pretty-printed, 2 spaces) and run gen:api.
+// The spec keeps its key order (paths, parameters, properties), and so does the
+// page. openapi/sysward-v2.json is converted from openapi/sysward-v2.yaml in the
+// app repo with key order kept (the live openapi.json has sorted keys, so it is
+// not used). To refresh: convert the YAML to JSON (2-space indent), replace
+// openapi/sysward-v2.json, and run gen:api.
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -73,6 +76,11 @@ function code(v) {
   return "`" + String(v).replace(/`/g, "'") + "`";
 }
 
+// sentence joins limit phrases into capitalised sentences: "One of `a`, `b`."
+function sentence(parts) {
+  return parts.filter(Boolean).map((s) => s.charAt(0).toUpperCase() + s.slice(1) + ".").join(" ");
+}
+
 function limitsOf(schema) {
   const s = resolve(schema);
   const items = s.type === "array" && s.items ? resolve(s.items) : null;
@@ -91,7 +99,7 @@ function limitsOf(schema) {
   if (s.uniqueItems) out.push("no repeats");
   if (s.pattern) out.push(`pattern ${code(s.pattern)}`);
   if (s.not?.enum) out.push(`not ${s.not.enum.map(code).join(", ")}`);
-  return out.join("; ");
+  return sentence(out);
 }
 
 // cell makes text safe for one table cell.
@@ -123,7 +131,20 @@ const MAX_DEPTH = 3;
 let truncated = false;
 
 // flatten lists the fields of an object schema, nested ones with dotted names.
-function flatten(schema, prefix = "", trail = [], depth = 1) {
+function describe(desc, limits, note) {
+  let d = String(desc ?? "").replace(/\s*\n\s*/g, " ").trim();
+  if (d && !/[.!?:]$/.test(d)) d += ".";
+  return [note, d, limits].filter(Boolean).join(" ");
+}
+
+function responseNote(required, nullable) {
+  const out = [];
+  if (!required) out.push("Not always present.");
+  if (nullable) out.push("Can be null.");
+  return out.join(" ");
+}
+
+function flatten(schema, prefix = "", trail = [], depth = 1, response = false) {
   const s = resolve(schema);
   const rows = [];
   const props = s.properties ?? {};
@@ -132,10 +153,8 @@ function flatten(schema, prefix = "", trail = [], depth = 1) {
     const p = resolve(raw);
     rows.push([
       code(prefix + name),
-      typeOf(raw),
-      required.has(name) ? "Yes" : "No",
-      p.description ?? "",
-      limitsOf(raw),
+      typeOf(raw).replace(/, or null$/, ""),
+      describe(p.description, limitsOf(raw), response ? responseNote(required.has(name), p.nullable) : required.has(name) ? "Required." : ""),
     ]);
     if (depth >= MAX_DEPTH) {
       if (p.properties || (p.type === "array" && p.items && resolve(p.items).properties)) truncated = true;
@@ -146,32 +165,31 @@ function flatten(schema, prefix = "", trail = [], depth = 1) {
     const nextTrail = refName ? [...trail, refName] : trail;
     if (p.type === "array" && p.items) {
       const item = resolve(p.items);
-      if (item.properties) rows.push(...flatten(p.items, `${prefix}${name}[].`, nextTrail, depth + 1));
+      if (item.properties) rows.push(...flatten(p.items, `${prefix}${name}[].`, nextTrail, depth + 1, response));
     } else if (p.properties) {
-      rows.push(...flatten(raw, `${prefix}${name}.`, nextTrail, depth + 1));
+      rows.push(...flatten(raw, `${prefix}${name}.`, nextTrail, depth + 1, response));
     }
   }
   return rows;
 }
 
-function fieldsTable(schema, label = "Required") {
+function fieldsTable(schema, response = false) {
   const s = resolve(schema);
   if (!s.properties) return null;
   truncated = false;
-  const rows = flatten(schema);
-  const t = table(["Field", "Type", label, "Description", "Limits"], rows);
+  const rows = flatten(schema, "", [], 1, response);
+  const t = table(["Field", "Type", "Description"], rows);
   return truncated ? `${t}\n\nFields nested deeper than this are listed in the [OpenAPI document](https://sysward.com/api/v2/openapi.json).` : t;
 }
 
 // ---------------------------------------------------------------- operations
 
-const METHOD_ORDER = ["get", "post", "put", "patch", "delete"];
+const METHODS = new Set(["get", "post", "put", "patch", "delete", "head", "options"]);
 
 function operations() {
   const ops = [];
   for (const [path, item] of Object.entries(spec.paths)) {
-    for (const method of METHOD_ORDER) {
-      if (!item[method]) continue;
+    for (const method of Object.keys(item).filter((k) => METHODS.has(k))) {
       ops.push({ path, method, op: item[method], shared: item.parameters ?? [] });
     }
   }
@@ -232,11 +250,11 @@ function renderOperation(entry) {
 
   const params = [...shared, ...(op.parameters ?? [])].map((p) => {
     const r = deref(p);
-    return [code(r.name), r.in, typeOf(r.schema), r.required ? "Yes" : "No", r.description ?? "", limitsOf(r.schema)];
+    return [code(r.name), `${typeOf(r.schema)} (${r.in})`, describe(r.description, limitsOf(r.schema), r.required ? "Required." : "")];
   });
   if (params.length) {
     out.push("**Parameters:**");
-    out.push(table(["Name", "In", "Type", "Required", "Description", "Limits"], params));
+    out.push(table(["Name", "Type", "Description"], params));
   }
 
   const body = op.requestBody ? deref(op.requestBody) : null;
@@ -269,11 +287,11 @@ function renderOperation(entry) {
       const schema = media.schema ? resolve(media.schema) : null;
       if (schema?.properties) {
         out.push(`Body (${code(mediaType)}):`);
-        out.push(fieldsTable(media.schema, "Always returned"));
+        out.push(fieldsTable(media.schema, true));
       } else {
         out.push(`Body (${code(mediaType)}): ${cell(schema?.description ?? "")}`.trimEnd());
         if (typeof media.example === "string") {
-          const lang = mediaType.includes("json") ? "json" : "text";
+          const lang = mediaType.includes("json") ? "json" : "bash";
           out.push("```" + lang + "\n" + prose(media.example) + "\n```");
         }
       }

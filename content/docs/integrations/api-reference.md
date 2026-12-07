@@ -43,25 +43,25 @@ A host is **not reporting** when it has not checked in within the organisation's
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `generated_at` | string (date-time) | Yes |  |  |
-| `hosts` | object | Yes |  |  |
-| `hosts.not_reporting` | integer | Yes | Hosts that did not. |  |
-| `hosts.reboot_required` | integer | Yes | Hosts that need a reboot. |  |
-| `hosts.reporting` | integer | Yes | Hosts that checked in within the dead timeout. |  |
-| `hosts.total` | integer | Yes | All hosts. |  |
-| `hosts.with_security_updates` | integer | Yes | Hosts with at least one pending security update. |  |
-| `updates` | object | Yes |  |  |
-| `updates.pending` | integer | Yes | Updates waiting to be installed across all hosts, security updates included. |  |
-| `updates.pending_security` | integer | Yes | The part of `pending` that are security updates. |  |
-| `vulnerabilities` | object | Yes | Open vulnerabilities as the web app's vulnerability overview counts them: distinct CVEs, not host and CVE pairs. CVEs you have acknowledged, accepted or snoozed are left out. |  |
-| `vulnerabilities.critical` | integer | Yes |  |  |
-| `vulnerabilities.high` | integer | Yes |  |  |
-| `vulnerabilities.known_exploited` | integer | Yes | CVEs listed in the CISA Known Exploited Vulnerabilities catalog. |  |
-| `vulnerabilities.low` | integer | Yes |  |  |
-| `vulnerabilities.medium` | integer | Yes |  |  |
-| `vulnerabilities.unknown` | integer | Yes | CVEs with no severity rating. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `hosts` | object |  |
+| `hosts.total` | integer | All hosts. |
+| `hosts.reporting` | integer | Hosts that checked in within the dead timeout. |
+| `hosts.not_reporting` | integer | Hosts that did not. |
+| `hosts.reboot_required` | integer | Hosts that need a reboot. |
+| `hosts.with_security_updates` | integer | Hosts with at least one pending security update. |
+| `updates` | object |  |
+| `updates.pending` | integer | Updates waiting to be installed across all hosts, security updates included. |
+| `updates.pending_security` | integer | The part of `pending` that are security updates. |
+| `vulnerabilities` | object | Open vulnerabilities as the web app's vulnerability overview counts them: distinct CVEs, not host and CVE pairs. CVEs you have acknowledged, accepted or snoozed are left out. |
+| `vulnerabilities.critical` | integer |  |
+| `vulnerabilities.high` | integer |  |
+| `vulnerabilities.medium` | integer |  |
+| `vulnerabilities.low` | integer |  |
+| `vulnerabilities.unknown` | integer | CVEs with no severity rating. |
+| `vulnerabilities.known_exploited` | integer | CVEs listed in the CISA Known Exploited Vulnerabilities catalog. |
+| `generated_at` | string (date-time) |  |
 
 **Errors:**
 
@@ -85,44 +85,44 @@ parameters. Filters combine with AND.
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `limit` | query | integer | No | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. | default `100`; minimum 1 |
-| `cursor` | query | string | No | The `next_cursor` of the previous page. Treat it as opaque. | at most 200 characters |
-| `group_id` | query | integer | No | Only hosts in this group. | minimum 1 |
-| `os_name` | query | string | No | Only hosts whose operating system name equals this, ignoring case (for example `ubuntu`). | at most 100 characters |
-| `os_version` | query | string | No | Only hosts running exactly this operating system version. | at most 100 characters |
-| `status` | query | string | No | Only hosts that are reporting, or only hosts that are not. | one of `reporting`, `not_reporting` |
-| `reboot_required` | query | boolean | No | Only hosts that need (`true`) or do not need (`false`) a reboot. |  |
-| `has_security_updates` | query | boolean | No | Only hosts that have (`true`) or have no (`false`) pending security updates. |  |
-| `q` | query | string | No | Case-insensitive substring of the hostname or custom hostname. `%` and `_` match themselves. | at most 200 characters |
+| Name | Type | Description |
+| --- | --- | --- |
+| `limit` | integer (query) | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. Default `100`. Minimum 1. |
+| `cursor` | string (query) | The `next_cursor` of the previous page. Treat it as opaque. At most 200 characters. |
+| `group_id` | integer (query) | Only hosts in this group. Minimum 1. |
+| `os_name` | string (query) | Only hosts whose operating system name equals this, ignoring case (for example `ubuntu`). At most 100 characters. |
+| `os_version` | string (query) | Only hosts running exactly this operating system version. At most 100 characters. |
+| `status` | string (query) | Only hosts that are reporting, or only hosts that are not. One of `reporting`, `not_reporting`. |
+| `reboot_required` | boolean (query) | Only hosts that need (`true`) or do not need (`false`) a reboot. |
+| `has_security_updates` | boolean (query) | Only hosts that have (`true`) or have no (`false`) pending security updates. |
+| `q` | string (query) | Case-insensitive substring of the hostname or custom hostname. `%` and `_` match themselves. At most 200 characters. |
 
 **Success response:** `200` — A page of hosts.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `data` | array of object | Yes |  |  |
-| `data[].agent_version` | string | Yes | The SysWard agent build the host runs. |  |
-| `data[].cpu_count` | integer | Yes |  |  |
-| `data[].created_at` | string (date-time), or null | Yes | When the host first registered. |  |
-| `data[].display_name` | string | Yes | The custom hostname if one is set in SysWard, otherwise the hostname. |  |
-| `data[].group` | object, or null | Yes | The group the host is in, or `null` when it has none. |  |
-| `data[].group.id` | integer | Yes |  |  |
-| `data[].group.name` | string | Yes |  |  |
-| `data[].hostname` | string | Yes | The hostname the host reports. |  |
-| `data[].id` | integer | Yes |  |  |
-| `data[].last_report_at` | string (date-time), or null | Yes | When the host last checked in. |  |
-| `data[].memory` | integer | Yes | Total memory in kibibytes. |  |
-| `data[].os_name` | string | Yes | Operating system name as reported, for example `ubuntu`. |  |
-| `data[].os_version` | string | Yes |  |  |
-| `data[].pending_security_updates` | integer | Yes | The part of `pending_updates` that are security updates. |  |
-| `data[].pending_updates` | integer | Yes | All updates waiting to be installed, security updates included. |  |
-| `data[].reboot_required` | boolean | Yes |  |  |
-| `data[].shares_identifier` | boolean | Yes | `true` when more than one machine reports as this host because they share an agent identifier. Its numbers are not reliable until each machine has its own. |  |
-| `data[].status` | string | Yes | `not_reporting` when the host has not checked in within the organisation's dead timeout. | one of `reporting`, `not_reporting` |
-| `next_cursor` | string, or null | Yes | Pass as `cursor` to get the next page. `null` on the last page. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].id` | integer |  |
+| `data[].hostname` | string | The hostname the host reports. |
+| `data[].display_name` | string | The custom hostname if one is set in SysWard, otherwise the hostname. |
+| `data[].os_name` | string | Operating system name as reported, for example `ubuntu`. |
+| `data[].os_version` | string |  |
+| `data[].group` | object | Can be null. The group the host is in, or `null` when it has none. |
+| `data[].group.id` | integer |  |
+| `data[].group.name` | string |  |
+| `data[].pending_updates` | integer | All updates waiting to be installed, security updates included. |
+| `data[].pending_security_updates` | integer | The part of `pending_updates` that are security updates. |
+| `data[].reboot_required` | boolean |  |
+| `data[].status` | string | `not_reporting` when the host has not checked in within the organisation's dead timeout. One of `reporting`, `not_reporting`. |
+| `data[].last_report_at` | string (date-time) | Can be null. When the host last checked in. |
+| `data[].agent_version` | string | The SysWard agent build the host runs. |
+| `data[].cpu_count` | integer |  |
+| `data[].memory` | integer | Total memory in kibibytes. |
+| `data[].shares_identifier` | boolean | `true` when more than one machine reports as this host because they share an agent identifier. Its numbers are not reliable until each machine has its own. |
+| `data[].created_at` | string (date-time) | Can be null. When the host first registered. |
+| `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
 
 **Errors:**
 
@@ -142,34 +142,34 @@ Body (`application/json`):
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `id` | path | integer | Yes | The host ID. | minimum 1 |
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The host ID. Minimum 1. |
 
 **Success response:** `200` — The host.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `agent_version` | string | Yes | The SysWard agent build the host runs. |  |
-| `cpu_count` | integer | Yes |  |  |
-| `created_at` | string (date-time), or null | Yes | When the host first registered. |  |
-| `display_name` | string | Yes | The custom hostname if one is set in SysWard, otherwise the hostname. |  |
-| `group` | object, or null | Yes | The group the host is in, or `null` when it has none. |  |
-| `group.id` | integer | Yes |  |  |
-| `group.name` | string | Yes |  |  |
-| `hostname` | string | Yes | The hostname the host reports. |  |
-| `id` | integer | Yes |  |  |
-| `last_report_at` | string (date-time), or null | Yes | When the host last checked in. |  |
-| `memory` | integer | Yes | Total memory in kibibytes. |  |
-| `os_name` | string | Yes | Operating system name as reported, for example `ubuntu`. |  |
-| `os_version` | string | Yes |  |  |
-| `pending_security_updates` | integer | Yes | The part of `pending_updates` that are security updates. |  |
-| `pending_updates` | integer | Yes | All updates waiting to be installed, security updates included. |  |
-| `reboot_required` | boolean | Yes |  |  |
-| `shares_identifier` | boolean | Yes | `true` when more than one machine reports as this host because they share an agent identifier. Its numbers are not reliable until each machine has its own. |  |
-| `status` | string | Yes | `not_reporting` when the host has not checked in within the organisation's dead timeout. | one of `reporting`, `not_reporting` |
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | integer |  |
+| `hostname` | string | The hostname the host reports. |
+| `display_name` | string | The custom hostname if one is set in SysWard, otherwise the hostname. |
+| `os_name` | string | Operating system name as reported, for example `ubuntu`. |
+| `os_version` | string |  |
+| `group` | object | Can be null. The group the host is in, or `null` when it has none. |
+| `group.id` | integer |  |
+| `group.name` | string |  |
+| `pending_updates` | integer | All updates waiting to be installed, security updates included. |
+| `pending_security_updates` | integer | The part of `pending_updates` that are security updates. |
+| `reboot_required` | boolean |  |
+| `status` | string | `not_reporting` when the host has not checked in within the organisation's dead timeout. One of `reporting`, `not_reporting`. |
+| `last_report_at` | string (date-time) | Can be null. When the host last checked in. |
+| `agent_version` | string | The SysWard agent build the host runs. |
+| `cpu_count` | integer |  |
+| `memory` | integer | Total memory in kibibytes. |
+| `shares_identifier` | boolean | `true` when more than one machine reports as this host because they share an agent identifier. Its numbers are not reliable until each machine has its own. |
+| `created_at` | string (date-time) | Can be null. When the host first registered. |
 
 **Errors:**
 
@@ -205,17 +205,17 @@ setting on the host.
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `id` | path | integer | Yes | The host ID. | minimum 1 |
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The host ID. Minimum 1. |
 
 **Request body** (JSON, required):
 
 JSON, at most 64 KiB. `group_id` is required; a field not listed here is rejected.
 
-| Field | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `group_id` | integer, or null | Yes | The group to put the host in, or `null` for no group. | minimum 1 |
+| Field | Type | Description |
+| --- | --- | --- |
+| `group_id` | integer | Required. The group to put the host in, or `null` for no group. Minimum 1. |
 
 *Move to group 7:*
 
@@ -237,14 +237,14 @@ JSON, at most 64 KiB. `group_id` is required; a field not listed here is rejecte
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `agent_group` | string, or null | Yes | The group name the host's agent last reported (its `-group` setting), or `null`. Text the host reported: control characters are removed. |  |
-| `changed` | boolean | Yes | False when the host was already in that group (or already in none); nothing was written. |  |
-| `group_id` | integer, or null | Yes | The host's group now, or `null` for none. |  |
-| `group_name` | string, or null | Yes |  |  |
-| `host_id` | integer | Yes |  |  |
-| `reverts_at_next_check_in` | boolean | Yes | True when the host's next check-in will put it in another group: `agent_group` is set, the host does not share its identity with another machine, and the group that name resolves to (the lowest-id group with exactly that name; one is created if there is none) is not the group the host is in now. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `host_id` | integer |  |
+| `group_id` | integer | Can be null. The host's group now, or `null` for none. |
+| `group_name` | string | Can be null. |
+| `changed` | boolean | False when the host was already in that group (or already in none); nothing was written. |
+| `agent_group` | string | Can be null. The group name the host's agent last reported (its `-group` setting), or `null`. Text the host reported: control characters are removed. |
+| `reverts_at_next_check_in` | boolean | True when the host's next check-in will put it in another group: `agent_group` is set, the host does not share its identity with another machine, and the group that name resolves to (the lowest-id group with exactly that name; one is created if there is none) is not the group the host is in now. |
 
 **Errors:**
 
@@ -284,17 +284,17 @@ asked; the agent's result does not change it.
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `id` | path | integer | Yes | The host ID. | minimum 1 |
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The host ID. Minimum 1. |
 
 **Request body** (JSON, required):
 
 JSON, at most 64 KiB. A field not listed here is rejected.
 
-| Field | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `package` | string | Yes | The package name, as the host reports it. | at least 1 character; at most 255 characters; pattern `^[A-Za-z0-9_][A-Za-z0-9+._:@~-]*$`; not `add`, `clear`, `delete`, `exclude`, `list`, `status` |
+| Field | Type | Description |
+| --- | --- | --- |
+| `package` | string | Required. The package name, as the host reports it. At least 1 character. At most 255 characters. Pattern `^[A-Za-z0-9_][A-Za-z0-9+._:@~-]*$`. Not `add`, `clear`, `delete`, `exclude`, `list`, `status`. |
 
 *Example:*
 
@@ -308,13 +308,13 @@ JSON, at most 64 KiB. A field not listed here is rejected.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `changed` | boolean | Yes | False when the package was already as asked; no job was queued and nothing was recorded. |  |
-| `held` | boolean | Yes | Whether the package is held now. |  |
-| `host_id` | integer | Yes |  |  |
-| `job_id` | integer, or null | Yes | The job queued for the host's agent, or `null` when nothing changed. |  |
-| `package` | string | Yes |  |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `host_id` | integer |  |
+| `package` | string |  |
+| `held` | boolean | Whether the package is held now. |
+| `changed` | boolean | False when the package was already as asked; no job was queued and nothing was recorded. |
+| `job_id` | integer | Can be null. The job queued for the host's agent, or `null` when nothing changed. |
 
 **Errors:**
 
@@ -347,17 +347,17 @@ undo a release, hold the package again.
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `id` | path | integer | Yes | The host ID. | minimum 1 |
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The host ID. Minimum 1. |
 
 **Request body** (JSON, required):
 
 JSON, at most 64 KiB. A field not listed here is rejected.
 
-| Field | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `package` | string | Yes | The package name, as the host reports it. | at least 1 character; at most 255 characters; pattern `^[A-Za-z0-9_][A-Za-z0-9+._:@~-]*$`; not `add`, `clear`, `delete`, `exclude`, `list`, `status` |
+| Field | Type | Description |
+| --- | --- | --- |
+| `package` | string | Required. The package name, as the host reports it. At least 1 character. At most 255 characters. Pattern `^[A-Za-z0-9_][A-Za-z0-9+._:@~-]*$`. Not `add`, `clear`, `delete`, `exclude`, `list`, `status`. |
 
 *Example:*
 
@@ -371,13 +371,13 @@ JSON, at most 64 KiB. A field not listed here is rejected.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `changed` | boolean | Yes | False when the package was already as asked; no job was queued and nothing was recorded. |  |
-| `held` | boolean | Yes | Whether the package is held now. |  |
-| `host_id` | integer | Yes |  |  |
-| `job_id` | integer, or null | Yes | The job queued for the host's agent, or `null` when nothing changed. |  |
-| `package` | string | Yes |  |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `host_id` | integer |  |
+| `package` | string |  |
+| `held` | boolean | Whether the package is held now. |
+| `changed` | boolean | False when the package was already as asked; no job was queued and nothing was recorded. |
+| `job_id` | integer | Can be null. The job queued for the host's agent, or `null` when nothing changed. |
 
 **Errors:**
 
@@ -393,56 +393,6 @@ Body (`application/json`):
 | 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
 | 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
 | 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
-
-### `GET /hosts/{id}/jobs`
-
-**List the jobs of a host.** Jobs of one host, in ascending `id` order, with the same fields and filters as `GET /jobs`.
-
-**Required scope:** `read`
-
-**Parameters:**
-
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `id` | path | integer | Yes | The host ID. | minimum 1 |
-| `limit` | query | integer | No | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. | default `100`; minimum 1 |
-| `cursor` | query | string | No | The `next_cursor` of the previous page. Treat it as opaque. | at most 200 characters |
-| `status` | query | string | No | Only jobs with this status. | one of `pending`, `completed`, `failed`, `cancelled` |
-| `type` | query | string | No | Only jobs of this type. | one of `upgrade_package`, `hold_package`, `unhold_package`, `other` |
-| `created_after` | query | string | No | Only jobs created after this RFC 3339 timestamp, for example `2026-12-05T10:00:00Z`. A finished job counts from when it was created, not when it ended. | at most 40 characters |
-
-**Success response:** `200` — A page of jobs.
-
-Body (`application/json`):
-
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `data` | array of object | Yes |  |  |
-| `data[].created_at` | string (date-time), or null | Yes |  |  |
-| `data[].error_message` | string, or null | Yes | What the host reported for a `failed` job, at most 4,000 characters; `null` otherwise. |  |
-| `data[].error_truncated` | boolean | Yes | `true` when `error_message` was cut at 4,000 characters. |  |
-| `data[].finished_at` | string (date-time), or null | Yes | When the job ended. `null` while it is `pending`. |  |
-| `data[].host` | object | Yes | A host named inside another resource. |  |
-| `data[].host.display_name` | string | Yes | The custom hostname if one is set in SysWard, otherwise the hostname. |  |
-| `data[].host.hostname` | string | Yes |  |  |
-| `data[].host.id` | integer | Yes |  |  |
-| `data[].id` | integer | Yes |  |  |
-| `data[].status` | string | Yes | See `GET /jobs` for the meaning of each status. | one of `pending`, `completed`, `failed`, `cancelled` |
-| `data[].type` | string | Yes | The kind of job. See `GET /jobs` for the mapping. | one of `upgrade_package`, `hold_package`, `unhold_package`, `other` |
-| `data[].updated_at` | string (date-time), or null | Yes | When the job last changed. For a finished job that is when it ended. |  |
-| `data[].value` | string | Yes | The package the job is about. |  |
-| `next_cursor` | string, or null | Yes | Pass as `cursor` to get the next page. `null` on the last page. |  |
-
-**Errors:**
-
-| Status | Code | When |
-| --- | --- | --- |
-| 400 Bad Request | `validation_failed` | A parameter is missing or invalid, or an API token was sent in the query string. |
-| 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
-| 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
-| 404 Not Found | `not_found` | No such resource in your organisation. The response is the same whether the ID exists in another organisation or does not exist at all. |
-| 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
-| 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
 
 ### `GET /hosts/{id}/packages`
 
@@ -460,26 +410,26 @@ than 64 bytes are not listed, so a cursor never carries a key the next request w
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `id` | path | integer | Yes | The host ID. | minimum 1 |
-| `limit` | query | integer | No | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. | default `100`; minimum 1 |
-| `cursor` | query | string | No | The `next_cursor` of the previous page. Treat it as opaque. Cursors of lists keyed by package names can be longer than other cursors. | at most 1140 characters |
-| `held` | query | boolean | No | Only held packages (`true`) or only packages that are not held (`false`). |  |
-| `q` | query | string | No | Case-insensitive substring of the package name. `%` and `_` match themselves. | at most 200 characters |
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The host ID. Minimum 1. |
+| `limit` | integer (query) | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. Default `100`. Minimum 1. |
+| `cursor` | string (query) | The `next_cursor` of the previous page. Treat it as opaque. Cursors of lists keyed by package names can be longer than other cursors. At most 1140 characters. |
+| `held` | boolean (query) | Only held packages (`true`) or only packages that are not held (`false`). |
+| `q` | string (query) | Case-insensitive substring of the package name. `%` and `_` match themselves. At most 200 characters. |
 
 **Success response:** `200` — A page of packages.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `data` | array of object | Yes |  |  |
-| `data[].arch` | string | Yes | Architecture; empty when not reported. |  |
-| `data[].held` | boolean | Yes | `true` when the package is held, so the host will not upgrade it. |  |
-| `data[].name` | string | Yes |  |  |
-| `data[].version` | string, or null | Yes | The installed version, or `null` when the host's agent has not reported a package inventory. |  |
-| `next_cursor` | string, or null | Yes | Pass as `cursor` to get the next page. `null` on the last page. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].name` | string |  |
+| `data[].version` | string | Can be null. The installed version, or `null` when the host's agent has not reported a package inventory. |
+| `data[].arch` | string | Architecture; empty when not reported. |
+| `data[].held` | boolean | `true` when the package is held, so the host will not upgrade it. |
+| `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
 
 **Errors:**
 
@@ -503,25 +453,25 @@ Entries whose package name is longer than 512 bytes are not listed, so a cursor 
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `id` | path | integer | Yes | The host ID. | minimum 1 |
-| `limit` | query | integer | No | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. | default `100`; minimum 1 |
-| `cursor` | query | string | No | The `next_cursor` of the previous page. Treat it as opaque. Cursors of lists keyed by package names can be longer than other cursors. | at most 1140 characters |
-| `security` | query | boolean | No | Only security updates (`true`) or only updates that are not security updates (`false`). |  |
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The host ID. Minimum 1. |
+| `limit` | integer (query) | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. Default `100`. Minimum 1. |
+| `cursor` | string (query) | The `next_cursor` of the previous page. Treat it as opaque. Cursors of lists keyed by package names can be longer than other cursors. At most 1140 characters. |
+| `security` | boolean (query) | Only security updates (`true`) or only updates that are not security updates (`false`). |
 
 **Success response:** `200` — A page of pending updates.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `data` | array of object | Yes |  |  |
-| `data[].candidate_version` | string | Yes |  |  |
-| `data[].installed_version` | string | Yes |  |  |
-| `data[].name` | string | Yes |  |  |
-| `data[].security` | boolean | Yes | `true` when the update is a security update. |  |
-| `next_cursor` | string, or null | Yes | Pass as `cursor` to get the next page. `null` on the last page. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].name` | string |  |
+| `data[].installed_version` | string |  |
+| `data[].candidate_version` | string |  |
+| `data[].security` | boolean | `true` when the update is a security update. |
+| `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
 
 **Errors:**
 
@@ -545,31 +495,81 @@ for the ones your organisation has acknowledged, accepted as a risk or snoozed. 
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `id` | path | integer | Yes | The host ID. | minimum 1 |
-| `limit` | query | integer | No | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. | default `100`; minimum 1 |
-| `cursor` | query | string | No | The `next_cursor` of the previous page. Treat it as opaque. | at most 200 characters |
-| `severity` | query | string | No | Only this severity. Vendor ratings are mapped to these five buckets as the web app does. | one of `critical`, `high`, `medium`, `low`, `unknown` |
-| `known_exploited` | query | boolean | No | Only CVEs in the CISA Known Exploited Vulnerabilities catalog (`true`) or only those that are not (`false`). |  |
-| `fix_available` | query | boolean | No | Only CVEs with a published fixed version (`true`) or without one (`false`). |  |
-| `acknowledged` | query | boolean | No | `false` (the default) lists open CVEs, as the web app and `GET /summary` count them. `true` lists the CVEs your organisation has acknowledged, accepted as a risk or snoozed (a snooze that has run out counts as open again). | default `false` |
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The host ID. Minimum 1. |
+| `limit` | integer (query) | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. Default `100`. Minimum 1. |
+| `cursor` | string (query) | The `next_cursor` of the previous page. Treat it as opaque. At most 200 characters. |
+| `severity` | string (query) | Only this severity. Vendor ratings are mapped to these five buckets as the web app does. One of `critical`, `high`, `medium`, `low`, `unknown`. |
+| `known_exploited` | boolean (query) | Only CVEs in the CISA Known Exploited Vulnerabilities catalog (`true`) or only those that are not (`false`). |
+| `fix_available` | boolean (query) | Only CVEs with a published fixed version (`true`) or without one (`false`). |
+| `acknowledged` | boolean (query) | `false` (the default) lists open CVEs, as the web app and `GET /summary` count them. `true` lists the CVEs your organisation has acknowledged, accepted as a risk or snoozed (a snooze that has run out counts as open again). Default `false`. |
 
 **Success response:** `200` — A page of vulnerabilities.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `data` | array of object | Yes |  |  |
-| `data[].acknowledged` | boolean | Yes | `true` when your organisation has acknowledged, accepted or snoozed this CVE. |  |
-| `data[].cve` | string | Yes |  |  |
-| `data[].fixed_version` | string, or null | Yes | The first version without the CVE, or `null` when no fix has been published. |  |
-| `data[].installed_version` | string | Yes |  |  |
-| `data[].known_exploited` | boolean | Yes | Listed in the CISA Known Exploited Vulnerabilities catalog. |  |
-| `data[].package` | string | Yes |  |  |
-| `data[].severity` | string | Yes | One of five buckets. Vendor ratings such as `important` and `moderate` are mapped onto them as the web app does. | one of `critical`, `high`, `medium`, `low`, `unknown` |
-| `next_cursor` | string, or null | Yes | Pass as `cursor` to get the next page. `null` on the last page. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].cve` | string |  |
+| `data[].severity` | string | One of five buckets. Vendor ratings such as `important` and `moderate` are mapped onto them as the web app does. One of `critical`, `high`, `medium`, `low`, `unknown`. |
+| `data[].known_exploited` | boolean | Listed in the CISA Known Exploited Vulnerabilities catalog. |
+| `data[].package` | string |  |
+| `data[].installed_version` | string |  |
+| `data[].fixed_version` | string | Can be null. The first version without the CVE, or `null` when no fix has been published. |
+| `data[].acknowledged` | boolean | `true` when your organisation has acknowledged, accepted or snoozed this CVE. |
+| `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
+
+**Errors:**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 Bad Request | `validation_failed` | A parameter is missing or invalid, or an API token was sent in the query string. |
+| 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
+| 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
+| 404 Not Found | `not_found` | No such resource in your organisation. The response is the same whether the ID exists in another organisation or does not exist at all. |
+| 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
+| 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
+
+### `GET /hosts/{id}/jobs`
+
+**List the jobs of a host.** Jobs of one host, in ascending `id` order, with the same fields and filters as `GET /jobs`.
+
+**Required scope:** `read`
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The host ID. Minimum 1. |
+| `limit` | integer (query) | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. Default `100`. Minimum 1. |
+| `cursor` | string (query) | The `next_cursor` of the previous page. Treat it as opaque. At most 200 characters. |
+| `status` | string (query) | Only jobs with this status. One of `pending`, `completed`, `failed`, `cancelled`. |
+| `type` | string (query) | Only jobs of this type. One of `upgrade_package`, `hold_package`, `unhold_package`, `other`. |
+| `created_after` | string (query) | Only jobs created after this RFC 3339 timestamp, for example `2026-12-05T10:00:00Z`. A finished job counts from when it was created, not when it ended. At most 40 characters. |
+
+**Success response:** `200` — A page of jobs.
+
+Body (`application/json`):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].id` | integer |  |
+| `data[].host` | object | A host named inside another resource. |
+| `data[].host.id` | integer |  |
+| `data[].host.hostname` | string |  |
+| `data[].host.display_name` | string | The custom hostname if one is set in SysWard, otherwise the hostname. |
+| `data[].type` | string | The kind of job. See `GET /jobs` for the mapping. One of `upgrade_package`, `hold_package`, `unhold_package`, `other`. |
+| `data[].value` | string | The package the job is about. |
+| `data[].status` | string | See `GET /jobs` for the meaning of each status. One of `pending`, `completed`, `failed`, `cancelled`. |
+| `data[].error_message` | string | Can be null. What the host reported for a `failed` job, at most 4,000 characters; `null` otherwise. |
+| `data[].error_truncated` | boolean | `true` when `error_message` was cut at 4,000 characters. |
+| `data[].created_at` | string (date-time) | Can be null. |
+| `data[].updated_at` | string (date-time) | Can be null. When the job last changed. For a finished job that is when it ended. |
+| `data[].finished_at` | string (date-time) | Can be null. When the job ended. `null` while it is `pending`. |
+| `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
 
 **Errors:**
 
@@ -594,23 +594,23 @@ Groups you have organised hosts into.
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `limit` | query | integer | No | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. | default `100`; minimum 1 |
-| `cursor` | query | string | No | The `next_cursor` of the previous page. Treat it as opaque. | at most 200 characters |
+| Name | Type | Description |
+| --- | --- | --- |
+| `limit` | integer (query) | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. Default `100`. Minimum 1. |
+| `cursor` | string (query) | The `next_cursor` of the previous page. Treat it as opaque. At most 200 characters. |
 
 **Success response:** `200` — A page of groups.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `data` | array of object | Yes |  |  |
-| `data[].created_at` | string (date-time), or null | Yes |  |  |
-| `data[].host_count` | integer | Yes | Hosts currently in the group. |  |
-| `data[].id` | integer | Yes |  |  |
-| `data[].name` | string | Yes |  |  |
-| `next_cursor` | string, or null | Yes | Pass as `cursor` to get the next page. `null` on the last page. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].id` | integer |  |
+| `data[].name` | string |  |
+| `data[].host_count` | integer | Hosts currently in the group. |
+| `data[].created_at` | string (date-time) | Can be null. |
+| `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
 
 **Errors:**
 
@@ -638,9 +638,9 @@ An agent started with `-group NAME` creates the group called NAME by itself when
 
 JSON, at most 64 KiB. A field not listed here is rejected.
 
-| Field | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `name` | string | Yes | The group name. Trimmed; 1 to 100 characters, no control or invisible formatting characters. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | string | Required. The group name. Trimmed; 1 to 100 characters, no control or invisible formatting characters. |
 
 *Example:*
 
@@ -654,12 +654,12 @@ JSON, at most 64 KiB. A field not listed here is rejected.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `created_at` | string (date-time), or null | Yes |  |  |
-| `host_count` | integer | Yes | Hosts currently in the group. |  |
-| `id` | integer | Yes |  |  |
-| `name` | string | Yes |  |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | integer |  |
+| `name` | string |  |
+| `host_count` | integer | Hosts currently in the group. |
+| `created_at` | string (date-time) | Can be null. |
 
 **Errors:**
 
@@ -684,20 +684,20 @@ Body (`application/json`):
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `id` | path | integer | Yes | The group ID. | minimum 1 |
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The group ID. Minimum 1. |
 
 **Success response:** `200` — The group.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `created_at` | string (date-time), or null | Yes |  |  |
-| `host_count` | integer | Yes | Hosts currently in the group. |  |
-| `id` | integer | Yes |  |  |
-| `name` | string | Yes |  |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | integer |  |
+| `name` | string |  |
+| `host_count` | integer | Hosts currently in the group. |
+| `created_at` | string (date-time) | Can be null. |
 
 **Errors:**
 
@@ -726,17 +726,17 @@ their agents with the new name (or without `-group`) to stop it.
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `id` | path | integer | Yes | The group ID. | minimum 1 |
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The group ID. Minimum 1. |
 
 **Request body** (JSON, required):
 
 JSON, at most 64 KiB. A field not listed here is rejected.
 
-| Field | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `name` | string | Yes | The group name. Trimmed; 1 to 100 characters, no control or invisible formatting characters. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | string | Required. The group name. Trimmed; 1 to 100 characters, no control or invisible formatting characters. |
 
 *Example:*
 
@@ -750,13 +750,13 @@ JSON, at most 64 KiB. A field not listed here is rejected.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `created_at` | string (date-time), or null | Yes |  |  |
-| `host_count` | integer | Yes | Hosts currently in the group. |  |
-| `id` | integer | Yes |  |  |
-| `name` | string | Yes |  |  |
-| `hosts_named_by_agent` | integer | Yes | Hosts of the organisation whose agent last reported the group's old name (`-group NAME`). At their next check-in they are put in a group with that name again. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | integer |  |
+| `name` | string |  |
+| `host_count` | integer | Hosts currently in the group. |
+| `created_at` | string (date-time) | Can be null. |
+| `hosts_named_by_agent` | integer | Hosts of the organisation whose agent last reported the group's old name (`-group NAME`). At their next check-in they are put in a group with that name again. |
 
 **Errors:**
 
@@ -789,9 +789,9 @@ called NAME again at its next check-in. Hosts that have reported the group's nam
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `id` | path | integer | Yes | The group ID. | minimum 1 |
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The group ID. Minimum 1. |
 
 **Success response:** `204` — The group was deleted.
 
@@ -824,26 +824,26 @@ Packages whose name is longer than 512 bytes are not listed, so a cursor never c
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `limit` | query | integer | No | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. | default `100`; minimum 1 |
-| `cursor` | query | string | No | The `next_cursor` of the previous page. Treat it as opaque. Cursors of lists keyed by package names can be longer than other cursors. | at most 1140 characters |
-| `security` | query | boolean | No | Only security updates (`true`) or only updates that are not security updates (`false`). |  |
-| `group_id` | query | integer | No | Only hosts in this group. | minimum 1 |
-| `q` | query | string | No | Case-insensitive substring of the package name. `%` and `_` match themselves. | at most 200 characters |
+| Name | Type | Description |
+| --- | --- | --- |
+| `limit` | integer (query) | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. Default `100`. Minimum 1. |
+| `cursor` | string (query) | The `next_cursor` of the previous page. Treat it as opaque. Cursors of lists keyed by package names can be longer than other cursors. At most 1140 characters. |
+| `security` | boolean (query) | Only security updates (`true`) or only updates that are not security updates (`false`). |
+| `group_id` | integer (query) | Only hosts in this group. Minimum 1. |
+| `q` | string (query) | Case-insensitive substring of the package name. `%` and `_` match themselves. At most 200 characters. |
 
 **Success response:** `200` — A page of packages with pending updates.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `data` | array of object | Yes |  |  |
-| `data[].candidate_versions` | array of string | Yes | The versions on offer, at most 20. |  |
-| `data[].host_count` | integer | Yes | Hosts waiting on an update of this package. |  |
-| `data[].name` | string | Yes |  |  |
-| `data[].security` | boolean | Yes | `true` when at least one pending update of this package is a security update. |  |
-| `next_cursor` | string, or null | Yes | Pass as `cursor` to get the next page. `null` on the last page. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].name` | string |  |
+| `data[].security` | boolean | `true` when at least one pending update of this package is a security update. |
+| `data[].host_count` | integer | Hosts waiting on an update of this package. |
+| `data[].candidate_versions` | array of string | The versions on offer, at most 20. |
+| `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
 
 **Errors:**
 
@@ -891,96 +891,96 @@ whichever of its tokens asks (a second is `429` with `code: report_in_progress` 
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `from` | query | string | No | First day of the period, `YYYY-MM-DD`. | at most 32 characters |
-| `to` | query | string | No | Last day of the period, `YYYY-MM-DD`. | at most 32 characters |
+| Name | Type | Description |
+| --- | --- | --- |
+| `from` | string (query) | First day of the period, `YYYY-MM-DD`. At most 32 characters. |
+| `to` | string (query) | Last day of the period, `YYYY-MM-DD`. At most 32 characters. |
 
 **Success response:** `200` — The compliance evidence.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `coverage` | object | Yes | Which hosts the other sections describe. |  |
-| `coverage.by_state` | object (map of integer) | Yes | Number of hosts per coverage state. |  |
-| `coverage.covered` | integer | Yes | Hosts whose CVE numbers can be relied on. |  |
-| `coverage.hosts` | integer | Yes | Live hosts of the organisation. |  |
-| `coverage.hosts_without_coverage` | array of object | Yes | At most 50 of the hosts counted in `not_covered`. |  |
-| `coverage.hosts_without_coverage[].group` | string | Yes | The name of the host's group, empty when it has none. |  |
-| `coverage.hosts_without_coverage[].hostname` | string | Yes |  |  |
-| `coverage.hosts_without_coverage[].id` | integer | Yes |  |  |
-| `coverage.hosts_without_coverage[].last_report_at` | string (date-time), or null | Yes |  |  |
-| `coverage.hosts_without_coverage[].last_scan_at` | string (date-time), or null | Yes |  |  |
-| `coverage.hosts_without_coverage[].open_critical_high` | integer | Yes | Open critical and high findings on the host. |  |
-| `coverage.hosts_without_coverage[].os_name` | string | Yes |  |  |
-| `coverage.hosts_without_coverage[].os_version` | string | Yes |  |  |
-| `coverage.hosts_without_coverage[].state` | string | Yes | Why the host has no usable CVE data. |  |
-| `coverage.hosts_without_coverage_total` | integer | Yes | Equals `not_covered`. |  |
-| `coverage.not_covered` | integer | Yes | Hosts known not to have usable CVE data. |  |
-| `coverage.unchecked` | integer | Yes | Hosts whose coverage could not be established because the CVE data service did not answer. |  |
-| `generated_at` | string (date-time) | Yes |  |  |
-| `known_exploited` | object | Yes | CVEs from CISA's Known Exploited Vulnerabilities catalog that are open on your hosts. |  |
-| `known_exploited.due_soon` | integer | Yes | Open CVEs due within 7 days. |  |
-| `known_exploited.findings` | array of object | Yes | At most 50 CVEs, earliest due date first. |  |
-| `known_exploited.findings[].cve` | string | Yes |  |  |
-| `known_exploited.findings[].date_added` | string, or null | Yes | The day CISA added it to the catalog. |  |
-| `known_exploited.findings[].days_until_due` | integer, or null | Yes | Negative when overdue. |  |
-| `known_exploited.findings[].decision` | string | Yes | Your decision about the CVE (`acknowledged`, `accepted_risk`, `snoozed`), empty when it is open. |  |
-| `known_exploited.findings[].due_date` | string, or null | Yes | CISA's due date, `YYYY-MM-DD`. |  |
-| `known_exploited.findings[].first_seen` | string | Yes | When it was first found on one of your hosts. |  |
-| `known_exploited.findings[].fix_available` | boolean | Yes |  |  |
-| `known_exploited.findings[].hosts` | integer | Yes | Hosts the CVE is open on. |  |
-| `known_exploited.findings[].package` | string | Yes | One affected package. |  |
-| `known_exploited.findings[].package_count` | integer | Yes | Distinct affected packages. |  |
-| `known_exploited.findings[].ransomware` | boolean | Yes | Known to be used in ransomware campaigns. |  |
-| `known_exploited.findings[].severity` | string | Yes |  |  |
-| `known_exploited.findings[].state` | string | Yes |  | one of `overdue`, `due_soon`, `on_track`, `no_due_date` |
-| `known_exploited.findings_total` | integer | Yes | The CVEs the report holds (at most 1,000). |  |
-| `known_exploited.handled` | integer | Yes | CVEs you have acknowledged, accepted or snoozed. |  |
-| `known_exploited.intel_available` | boolean | Yes | `false` when no catalog has been loaded (an appliance without internet access). The section is then empty. |  |
-| `known_exploited.open` | integer | Yes | CVEs with no decision. |  |
-| `known_exploited.overdue` | integer | Yes | Open CVEs past CISA's due date. |  |
-| `period` | object | Yes | The days the report covers, both inclusive. |  |
-| `period.from` | string | Yes |  |  |
-| `period.to` | string | Yes |  |  |
-| `remediation` | object | Yes | How long critical and high findings stay open, and what was resolved in the period. |  |
-| `remediation.fixed` | integer | Yes | The part of `resolved` that went away because the package was updated or removed. |  |
-| `remediation.fixed_critical_high` | integer | Yes | Critical and high findings fixed in the period. |  |
-| `remediation.median_days` | number (double), or null | Yes | Median days from first seen to fixed, for `fixed_critical_high`. `null` when there were none. |  |
-| `remediation.oldest_open` | array of object | Yes | At most 50 open critical and high CVEs, oldest first. |  |
-| `remediation.oldest_open[].age_days` | integer | Yes |  |  |
-| `remediation.oldest_open[].cve` | string | Yes |  |  |
-| `remediation.oldest_open[].decision` | string | Yes | Empty when the CVE is open. |  |
-| `remediation.oldest_open[].first_seen` | string | Yes |  |  |
-| `remediation.oldest_open[].fix_available` | boolean | Yes |  |  |
-| `remediation.oldest_open[].hosts` | integer | Yes |  |  |
-| `remediation.oldest_open[].known_exploited` | boolean | Yes |  |  |
-| `remediation.oldest_open[].over_target` | boolean | Yes | Older than the target in `remediation.target_days`. |  |
-| `remediation.oldest_open[].package` | string | Yes |  |  |
-| `remediation.oldest_open[].severity` | string | Yes |  |  |
-| `remediation.oldest_open_total` | integer | Yes | The CVEs the report holds (at most 200). |  |
-| `remediation.open_findings` | integer | Yes | Open critical and high findings today (one per host and CVE). |  |
-| `remediation.open_over_target` | integer | Yes | The part of `open_findings` older than `target_days`. |  |
-| `remediation.recently_resolved` | array of object | Yes | At most 50 findings resolved in the period, newest first. |  |
-| `remediation.recently_resolved[].cve` | string | Yes |  |  |
-| `remediation.recently_resolved[].days` | integer | Yes | Whole days from first seen to resolved. |  |
-| `remediation.recently_resolved[].first_seen` | string | Yes |  |  |
-| `remediation.recently_resolved[].hostname` | string | Yes |  |  |
-| `remediation.recently_resolved[].installed_version` | string | Yes |  |  |
-| `remediation.recently_resolved[].known_exploited` | boolean | Yes |  |  |
-| `remediation.recently_resolved[].package` | string | Yes |  |  |
-| `remediation.recently_resolved[].reason` | string | Yes | Why the finding went away: `updated`, `removed`, `reclassified` or `unknown`. |  |
-| `remediation.recently_resolved[].resolved_at` | string | Yes |  |  |
-| `remediation.recently_resolved[].resolved_version` | string | Yes | The version the host has now, when it changed. |  |
-| `remediation.recently_resolved[].severity` | string | Yes |  |  |
-| `remediation.recently_resolved_total` | integer | Yes | Equals `resolved`. |  |
-| `remediation.reclassified` | integer | Yes | The part of `resolved` that is no longer reported for another reason (not evidence of a fix). |  |
-| `remediation.recording_since` | string, or null | Yes | The first day for which resolved findings are recorded, or `null` when none has been recorded yet. |  |
-| `remediation.resolved` | integer | Yes | Findings resolved in the period. |  |
-| `remediation.target_days` | integer | Yes | The target for critical and high findings. |  |
-| `remediation.unknown` | integer | Yes | The part of `resolved` whose reason could not be established. |  |
-| `remediation.within_target` | integer | Yes | The part of `fixed_critical_high` fixed within `target_days`. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `generated_at` | string (date-time) |  |
+| `period` | object | The days the report covers, both inclusive. |
+| `period.from` | string |  |
+| `period.to` | string |  |
+| `coverage` | object | Which hosts the other sections describe. |
+| `coverage.hosts` | integer | Live hosts of the organisation. |
+| `coverage.covered` | integer | Hosts whose CVE numbers can be relied on. |
+| `coverage.unchecked` | integer | Hosts whose coverage could not be established because the CVE data service did not answer. |
+| `coverage.not_covered` | integer | Hosts known not to have usable CVE data. |
+| `coverage.by_state` | object (map of integer) | Number of hosts per coverage state. |
+| `coverage.hosts_without_coverage` | array of object | At most 50 of the hosts counted in `not_covered`. |
+| `coverage.hosts_without_coverage[].id` | integer |  |
+| `coverage.hosts_without_coverage[].hostname` | string |  |
+| `coverage.hosts_without_coverage[].group` | string | The name of the host's group, empty when it has none. |
+| `coverage.hosts_without_coverage[].os_name` | string |  |
+| `coverage.hosts_without_coverage[].os_version` | string |  |
+| `coverage.hosts_without_coverage[].state` | string | Why the host has no usable CVE data. |
+| `coverage.hosts_without_coverage[].last_report_at` | string (date-time) | Can be null. |
+| `coverage.hosts_without_coverage[].last_scan_at` | string (date-time) | Can be null. |
+| `coverage.hosts_without_coverage[].open_critical_high` | integer | Open critical and high findings on the host. |
+| `coverage.hosts_without_coverage_total` | integer | Equals `not_covered`. |
+| `known_exploited` | object | CVEs from CISA's Known Exploited Vulnerabilities catalog that are open on your hosts. |
+| `known_exploited.intel_available` | boolean | `false` when no catalog has been loaded (an appliance without internet access). The section is then empty. |
+| `known_exploited.open` | integer | CVEs with no decision. |
+| `known_exploited.overdue` | integer | Open CVEs past CISA's due date. |
+| `known_exploited.due_soon` | integer | Open CVEs due within 7 days. |
+| `known_exploited.handled` | integer | CVEs you have acknowledged, accepted or snoozed. |
+| `known_exploited.findings` | array of object | At most 50 CVEs, earliest due date first. |
+| `known_exploited.findings[].cve` | string |  |
+| `known_exploited.findings[].severity` | string |  |
+| `known_exploited.findings[].due_date` | string | Can be null. CISA's due date, `YYYY-MM-DD`. |
+| `known_exploited.findings[].date_added` | string | Can be null. The day CISA added it to the catalog. |
+| `known_exploited.findings[].ransomware` | boolean | Known to be used in ransomware campaigns. |
+| `known_exploited.findings[].state` | string | One of `overdue`, `due_soon`, `on_track`, `no_due_date`. |
+| `known_exploited.findings[].days_until_due` | integer | Can be null. Negative when overdue. |
+| `known_exploited.findings[].hosts` | integer | Hosts the CVE is open on. |
+| `known_exploited.findings[].package` | string | One affected package. |
+| `known_exploited.findings[].package_count` | integer | Distinct affected packages. |
+| `known_exploited.findings[].fix_available` | boolean |  |
+| `known_exploited.findings[].first_seen` | string | When it was first found on one of your hosts. |
+| `known_exploited.findings[].decision` | string | Your decision about the CVE (`acknowledged`, `accepted_risk`, `snoozed`), empty when it is open. |
+| `known_exploited.findings_total` | integer | The CVEs the report holds (at most 1,000). |
+| `remediation` | object | How long critical and high findings stay open, and what was resolved in the period. |
+| `remediation.target_days` | integer | The target for critical and high findings. |
+| `remediation.open_findings` | integer | Open critical and high findings today (one per host and CVE). |
+| `remediation.open_over_target` | integer | The part of `open_findings` older than `target_days`. |
+| `remediation.resolved` | integer | Findings resolved in the period. |
+| `remediation.fixed` | integer | The part of `resolved` that went away because the package was updated or removed. |
+| `remediation.reclassified` | integer | The part of `resolved` that is no longer reported for another reason (not evidence of a fix). |
+| `remediation.unknown` | integer | The part of `resolved` whose reason could not be established. |
+| `remediation.fixed_critical_high` | integer | Critical and high findings fixed in the period. |
+| `remediation.within_target` | integer | The part of `fixed_critical_high` fixed within `target_days`. |
+| `remediation.median_days` | number (double) | Can be null. Median days from first seen to fixed, for `fixed_critical_high`. `null` when there were none. |
+| `remediation.recording_since` | string | Can be null. The first day for which resolved findings are recorded, or `null` when none has been recorded yet. |
+| `remediation.oldest_open` | array of object | At most 50 open critical and high CVEs, oldest first. |
+| `remediation.oldest_open[].cve` | string |  |
+| `remediation.oldest_open[].severity` | string |  |
+| `remediation.oldest_open[].hosts` | integer |  |
+| `remediation.oldest_open[].package` | string |  |
+| `remediation.oldest_open[].first_seen` | string |  |
+| `remediation.oldest_open[].age_days` | integer |  |
+| `remediation.oldest_open[].over_target` | boolean | Older than the target in `remediation.target_days`. |
+| `remediation.oldest_open[].known_exploited` | boolean |  |
+| `remediation.oldest_open[].fix_available` | boolean |  |
+| `remediation.oldest_open[].decision` | string | Empty when the CVE is open. |
+| `remediation.oldest_open_total` | integer | The CVEs the report holds (at most 200). |
+| `remediation.recently_resolved` | array of object | At most 50 findings resolved in the period, newest first. |
+| `remediation.recently_resolved[].hostname` | string |  |
+| `remediation.recently_resolved[].cve` | string |  |
+| `remediation.recently_resolved[].severity` | string |  |
+| `remediation.recently_resolved[].package` | string |  |
+| `remediation.recently_resolved[].installed_version` | string |  |
+| `remediation.recently_resolved[].resolved_version` | string | The version the host has now, when it changed. |
+| `remediation.recently_resolved[].reason` | string | Why the finding went away: `updated`, `removed`, `reclassified` or `unknown`. |
+| `remediation.recently_resolved[].known_exploited` | boolean |  |
+| `remediation.recently_resolved[].first_seen` | string |  |
+| `remediation.recently_resolved[].resolved_at` | string |  |
+| `remediation.recently_resolved[].days` | integer | Whole days from first seen to resolved. |
+| `remediation.recently_resolved_total` | integer | Equals `resolved`. |
 
 **Errors:**
 
@@ -1013,31 +1013,31 @@ CVE ids longer than 64 bytes are not listed.
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `limit` | query | integer | No | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. | default `100`; minimum 1 |
-| `cursor` | query | string | No | The `next_cursor` of the previous page. Treat it as opaque. | at most 200 characters |
-| `severity` | query | string | No | Only this severity. Vendor ratings are mapped to these five buckets as the web app does. | one of `critical`, `high`, `medium`, `low`, `unknown` |
-| `known_exploited` | query | boolean | No | Only CVEs in the CISA Known Exploited Vulnerabilities catalog (`true`) or only those that are not (`false`). |  |
-| `fix_available` | query | boolean | No | Only CVEs with a published fixed version (`true`) or without one (`false`). |  |
-| `acknowledged` | query | boolean | No | `false` (the default) lists open CVEs, as the web app and `GET /summary` count them. `true` lists the CVEs your organisation has acknowledged, accepted as a risk or snoozed (a snooze that has run out counts as open again). | default `false` |
-| `group_id` | query | integer | No | Only hosts in this group. | minimum 1 |
+| Name | Type | Description |
+| --- | --- | --- |
+| `limit` | integer (query) | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. Default `100`. Minimum 1. |
+| `cursor` | string (query) | The `next_cursor` of the previous page. Treat it as opaque. At most 200 characters. |
+| `severity` | string (query) | Only this severity. Vendor ratings are mapped to these five buckets as the web app does. One of `critical`, `high`, `medium`, `low`, `unknown`. |
+| `known_exploited` | boolean (query) | Only CVEs in the CISA Known Exploited Vulnerabilities catalog (`true`) or only those that are not (`false`). |
+| `fix_available` | boolean (query) | Only CVEs with a published fixed version (`true`) or without one (`false`). |
+| `acknowledged` | boolean (query) | `false` (the default) lists open CVEs, as the web app and `GET /summary` count them. `true` lists the CVEs your organisation has acknowledged, accepted as a risk or snoozed (a snooze that has run out counts as open again). Default `false`. |
+| `group_id` | integer (query) | Only hosts in this group. Minimum 1. |
 
 **Success response:** `200` — A page of vulnerabilities.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `data` | array of object | Yes |  |  |
-| `data[].acknowledged` | boolean | Yes | `true` when your organisation has acknowledged, accepted or snoozed this CVE. |  |
-| `data[].affected_host_count` | integer | Yes |  |  |
-| `data[].cve` | string | Yes |  |  |
-| `data[].epss` | number (double), or null | Yes | The EPSS probability of exploitation, 0 to 1, or `null` when unknown. |  |
-| `data[].fix_available` | boolean | Yes | At least one affected package has a published fixed version. |  |
-| `data[].known_exploited` | boolean | Yes | Listed in the CISA Known Exploited Vulnerabilities catalog. |  |
-| `data[].severity` | string | Yes | One of five buckets. Vendor ratings such as `important` and `moderate` are mapped onto them as the web app does. | one of `critical`, `high`, `medium`, `low`, `unknown` |
-| `next_cursor` | string, or null | Yes | Pass as `cursor` to get the next page. `null` on the last page. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].cve` | string |  |
+| `data[].severity` | string | One of five buckets. Vendor ratings such as `important` and `moderate` are mapped onto them as the web app does. One of `critical`, `high`, `medium`, `low`, `unknown`. |
+| `data[].known_exploited` | boolean | Listed in the CISA Known Exploited Vulnerabilities catalog. |
+| `data[].epss` | number (double) | Can be null. The EPSS probability of exploitation, 0 to 1, or `null` when unknown. |
+| `data[].fix_available` | boolean | At least one affected package has a published fixed version. |
+| `data[].affected_host_count` | integer |  |
+| `data[].acknowledged` | boolean | `true` when your organisation has acknowledged, accepted or snoozed this CVE. |
+| `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
 
 **Errors:**
 
@@ -1062,36 +1062,36 @@ for them. `description` is the text the web app shows for the CVE.
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `cve` | path | string | Yes | The CVE id, for example `CVE-2026-12345`. Matched case-insensitively. | at most 40 characters; pattern `^[Cc][Vv][Ee]-[0-9]{4}-[0-9]{4,}$` |
-| `limit` | query | integer | No | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. | default `100`; minimum 1 |
-| `cursor` | query | string | No | The `next_cursor` of the previous page. Treat it as opaque. | at most 200 characters |
+| Name | Type | Description |
+| --- | --- | --- |
+| `cve` | string (path) | Required. The CVE id, for example `CVE-2026-12345`. Matched case-insensitively. At most 40 characters. Pattern `^[Cc][Vv][Ee]-[0-9]{4}-[0-9]{4,}$`. |
+| `limit` | integer (query) | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. Default `100`. Minimum 1. |
+| `cursor` | string (query) | The `next_cursor` of the previous page. Treat it as opaque. At most 200 characters. |
 
 **Success response:** `200` — The vulnerability.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `acknowledged` | boolean | Yes | `true` when your organisation has acknowledged, accepted or snoozed this CVE. |  |
-| `affected_host_count` | integer | Yes |  |  |
-| `cve` | string | Yes |  |  |
-| `epss` | number (double), or null | Yes | The EPSS probability of exploitation, 0 to 1, or `null` when unknown. |  |
-| `fix_available` | boolean | Yes | At least one affected package has a published fixed version. |  |
-| `known_exploited` | boolean | Yes | Listed in the CISA Known Exploited Vulnerabilities catalog. |  |
-| `severity` | string | Yes | One of five buckets. Vendor ratings such as `important` and `moderate` are mapped onto them as the web app does. | one of `critical`, `high`, `medium`, `low`, `unknown` |
-| `affected_hosts` | array of object | Yes |  |  |
-| `affected_hosts[].fixed_version` | string, or null | Yes |  |  |
-| `affected_hosts[].host` | object | Yes | A host named inside another resource. |  |
-| `affected_hosts[].host.display_name` | string | Yes | The custom hostname if one is set in SysWard, otherwise the hostname. |  |
-| `affected_hosts[].host.hostname` | string | Yes |  |  |
-| `affected_hosts[].host.id` | integer | Yes |  |  |
-| `affected_hosts[].installed_version` | string | Yes |  |  |
-| `affected_hosts[].package` | string | Yes |  |  |
-| `description` | string | Yes | The text the web app shows for the CVE. Empty when there is none. |  |
-| `link` | string | Yes | A reference link; empty when there is none. |  |
-| `next_cursor` | string, or null | Yes | Pass as `cursor` for the next page of `affected_hosts`. `null` on the last page. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `cve` | string |  |
+| `severity` | string | One of five buckets. Vendor ratings such as `important` and `moderate` are mapped onto them as the web app does. One of `critical`, `high`, `medium`, `low`, `unknown`. |
+| `known_exploited` | boolean | Listed in the CISA Known Exploited Vulnerabilities catalog. |
+| `epss` | number (double) | Can be null. The EPSS probability of exploitation, 0 to 1, or `null` when unknown. |
+| `fix_available` | boolean | At least one affected package has a published fixed version. |
+| `affected_host_count` | integer |  |
+| `acknowledged` | boolean | `true` when your organisation has acknowledged, accepted or snoozed this CVE. |
+| `description` | string | The text the web app shows for the CVE. Empty when there is none. |
+| `link` | string | A reference link; empty when there is none. |
+| `affected_hosts` | array of object |  |
+| `affected_hosts[].host` | object | A host named inside another resource. |
+| `affected_hosts[].host.id` | integer |  |
+| `affected_hosts[].host.hostname` | string |  |
+| `affected_hosts[].host.display_name` | string | The custom hostname if one is set in SysWard, otherwise the hostname. |
+| `affected_hosts[].package` | string |  |
+| `affected_hosts[].installed_version` | string |  |
+| `affected_hosts[].fixed_version` | string | Can be null. |
+| `next_cursor` | string | Can be null. Pass as `cursor` for the next page of `affected_hosts`. `null` on the last page. |
 
 **Errors:**
 
@@ -1129,26 +1129,26 @@ and writes nothing.
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `cve` | path | string | Yes | The CVE id, for example `CVE-2026-12345`. Matched case-insensitively. | at most 40 characters; pattern `^[Cc][Vv][Ee]-[0-9]{4}-[0-9]{4,}$` |
+| Name | Type | Description |
+| --- | --- | --- |
+| `cve` | string (path) | Required. The CVE id, for example `CVE-2026-12345`. Matched case-insensitively. At most 40 characters. Pattern `^[Cc][Vv][Ee]-[0-9]{4}-[0-9]{4,}$`. |
 
 **Request body** (JSON, required):
 
 JSON, at most 64 KiB. A field not listed here is rejected.
 
-| Field | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `note` | string | No | Required for `accepted_risk`. Trimmed, with no control characters. | at most 500 characters |
-| `snoozed_until` | string (date-time), or null | No | Required for `snoozed`, in the future and at most 366 days ahead. Ignored otherwise. |  |
-| `status` | string | Yes |  | one of `acknowledged`, `accepted_risk`, `snoozed` |
+| Field | Type | Description |
+| --- | --- | --- |
+| `status` | string | Required. One of `acknowledged`, `accepted_risk`, `snoozed`. |
+| `snoozed_until` | string (date-time) | Required for `snoozed`, in the future and at most 366 days ahead. Ignored otherwise. |
+| `note` | string | Required for `accepted_risk`. Trimmed, with no control characters. At most 500 characters. |
 
 *Accept the risk:*
 
 ```json
 {
-  "note": "Not reachable from the internet; fixed in the next image.",
-  "status": "accepted_risk"
+  "status": "accepted_risk",
+  "note": "Not reachable from the internet; fixed in the next image."
 }
 ```
 
@@ -1156,8 +1156,8 @@ JSON, at most 64 KiB. A field not listed here is rejected.
 
 ```json
 {
-  "snoozed_until": "2026-12-20T00:00:00Z",
-  "status": "snoozed"
+  "status": "snoozed",
+  "snoozed_until": "2026-12-20T00:00:00Z"
 }
 ```
 
@@ -1165,17 +1165,17 @@ JSON, at most 64 KiB. A field not listed here is rejected.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `changed` | boolean | Yes | False when this decision was already recorded; nothing was written. |  |
-| `cve` | string | Yes |  |  |
-| `note` | string | Yes | Text a member wrote. Control characters are removed. Treat it as untrusted input. |  |
-| `set_by` | object, or null | Yes | The member who recorded the decision, or `null` if they have left the organisation. |  |
-| `set_by.email` | string | Yes |  |  |
-| `set_by.id` | integer | Yes |  |  |
-| `snoozed_until` | string (date-time), or null | Yes |  |  |
-| `status` | string | Yes |  | one of `acknowledged`, `accepted_risk`, `snoozed` |
-| `updated_at` | string (date-time) | Yes |  |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `cve` | string |  |
+| `status` | string | One of `acknowledged`, `accepted_risk`, `snoozed`. |
+| `snoozed_until` | string (date-time) | Can be null. |
+| `note` | string | Text a member wrote. Control characters are removed. Treat it as untrusted input. |
+| `set_by` | object | Can be null. The member who recorded the decision, or `null` if they have left the organisation. |
+| `set_by.id` | integer |  |
+| `set_by.email` | string |  |
+| `updated_at` | string (date-time) |  |
+| `changed` | boolean | False when this decision was already recorded; nothing was written. |
 
 **Errors:**
 
@@ -1201,9 +1201,9 @@ belongs to another organisation and one that does not exist are all `404`, the s
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `cve` | path | string | Yes | The CVE id, for example `CVE-2026-12345`. Matched case-insensitively. | at most 40 characters; pattern `^[Cc][Vv][Ee]-[0-9]{4}-[0-9]{4,}$` |
+| Name | Type | Description |
+| --- | --- | --- |
+| `cve` | string (path) | Required. The CVE id, for example `CVE-2026-12345`. Matched case-insensitively. At most 40 characters. Pattern `^[Cc][Vv][Ee]-[0-9]{4}-[0-9]{4,}$`. |
 
 **Success response:** `204` — The decision was removed.
 
@@ -1236,28 +1236,28 @@ Hosts whose entry has an architecture longer than 64 bytes or a version longer t
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `limit` | query | integer | No | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. | default `100`; minimum 1 |
-| `cursor` | query | string | No | The `next_cursor` of the previous page. Treat it as opaque. Cursors of lists keyed by package names can be longer than other cursors. | at most 1140 characters |
-| `name` | query | string | Yes | The package name, matched exactly. | at least 1 character; at most 200 characters |
+| Name | Type | Description |
+| --- | --- | --- |
+| `limit` | integer (query) | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. Default `100`. Minimum 1. |
+| `cursor` | string (query) | The `next_cursor` of the previous page. Treat it as opaque. Cursors of lists keyed by package names can be longer than other cursors. At most 1140 characters. |
+| `name` | string (query) | Required. The package name, matched exactly. At least 1 character. At most 200 characters. |
 
 **Success response:** `200` — A page of hosts with the package.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `data` | array of object | Yes |  |  |
-| `data[].arch` | string | Yes |  |  |
-| `data[].held` | boolean | Yes |  |  |
-| `data[].host` | object | Yes | A host named inside another resource. |  |
-| `data[].host.display_name` | string | Yes | The custom hostname if one is set in SysWard, otherwise the hostname. |  |
-| `data[].host.hostname` | string | Yes |  |  |
-| `data[].host.id` | integer | Yes |  |  |
-| `data[].name` | string | Yes |  |  |
-| `data[].version` | string | Yes |  |  |
-| `next_cursor` | string, or null | Yes | Pass as `cursor` to get the next page. `null` on the last page. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].host` | object | A host named inside another resource. |
+| `data[].host.id` | integer |  |
+| `data[].host.hostname` | string |  |
+| `data[].host.display_name` | string | The custom hostname if one is set in SysWard, otherwise the hostname. |
+| `data[].name` | string |  |
+| `data[].version` | string |  |
+| `data[].arch` | string |  |
+| `data[].held` | boolean |  |
+| `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
 
 **Errors:**
 
@@ -1307,36 +1307,36 @@ with the time the job was created.
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `limit` | query | integer | No | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. | default `100`; minimum 1 |
-| `cursor` | query | string | No | The `next_cursor` of the previous page. Treat it as opaque. | at most 200 characters |
-| `status` | query | string | No | Only jobs with this status. | one of `pending`, `completed`, `failed`, `cancelled` |
-| `type` | query | string | No | Only jobs of this type. | one of `upgrade_package`, `hold_package`, `unhold_package`, `other` |
-| `created_after` | query | string | No | Only jobs created after this RFC 3339 timestamp, for example `2026-12-05T10:00:00Z`. A finished job counts from when it was created, not when it ended. | at most 40 characters |
-| `host_id` | query | integer | No | Only jobs of this host. | minimum 1 |
+| Name | Type | Description |
+| --- | --- | --- |
+| `limit` | integer (query) | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. Default `100`. Minimum 1. |
+| `cursor` | string (query) | The `next_cursor` of the previous page. Treat it as opaque. At most 200 characters. |
+| `status` | string (query) | Only jobs with this status. One of `pending`, `completed`, `failed`, `cancelled`. |
+| `type` | string (query) | Only jobs of this type. One of `upgrade_package`, `hold_package`, `unhold_package`, `other`. |
+| `created_after` | string (query) | Only jobs created after this RFC 3339 timestamp, for example `2026-12-05T10:00:00Z`. A finished job counts from when it was created, not when it ended. At most 40 characters. |
+| `host_id` | integer (query) | Only jobs of this host. Minimum 1. |
 
 **Success response:** `200` — A page of jobs.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `data` | array of object | Yes |  |  |
-| `data[].created_at` | string (date-time), or null | Yes |  |  |
-| `data[].error_message` | string, or null | Yes | What the host reported for a `failed` job, at most 4,000 characters; `null` otherwise. |  |
-| `data[].error_truncated` | boolean | Yes | `true` when `error_message` was cut at 4,000 characters. |  |
-| `data[].finished_at` | string (date-time), or null | Yes | When the job ended. `null` while it is `pending`. |  |
-| `data[].host` | object | Yes | A host named inside another resource. |  |
-| `data[].host.display_name` | string | Yes | The custom hostname if one is set in SysWard, otherwise the hostname. |  |
-| `data[].host.hostname` | string | Yes |  |  |
-| `data[].host.id` | integer | Yes |  |  |
-| `data[].id` | integer | Yes |  |  |
-| `data[].status` | string | Yes | See `GET /jobs` for the meaning of each status. | one of `pending`, `completed`, `failed`, `cancelled` |
-| `data[].type` | string | Yes | The kind of job. See `GET /jobs` for the mapping. | one of `upgrade_package`, `hold_package`, `unhold_package`, `other` |
-| `data[].updated_at` | string (date-time), or null | Yes | When the job last changed. For a finished job that is when it ended. |  |
-| `data[].value` | string | Yes | The package the job is about. |  |
-| `next_cursor` | string, or null | Yes | Pass as `cursor` to get the next page. `null` on the last page. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].id` | integer |  |
+| `data[].host` | object | A host named inside another resource. |
+| `data[].host.id` | integer |  |
+| `data[].host.hostname` | string |  |
+| `data[].host.display_name` | string | The custom hostname if one is set in SysWard, otherwise the hostname. |
+| `data[].type` | string | The kind of job. See `GET /jobs` for the mapping. One of `upgrade_package`, `hold_package`, `unhold_package`, `other`. |
+| `data[].value` | string | The package the job is about. |
+| `data[].status` | string | See `GET /jobs` for the meaning of each status. One of `pending`, `completed`, `failed`, `cancelled`. |
+| `data[].error_message` | string | Can be null. What the host reported for a `failed` job, at most 4,000 characters; `null` otherwise. |
+| `data[].error_truncated` | boolean | `true` when `error_message` was cut at 4,000 characters. |
+| `data[].created_at` | string (date-time) | Can be null. |
+| `data[].updated_at` | string (date-time) | Can be null. When the job last changed. For a finished job that is when it ended. |
+| `data[].finished_at` | string (date-time) | Can be null. When the job ended. `null` while it is `pending`. |
+| `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
 
 **Errors:**
 
@@ -1402,38 +1402,29 @@ have no `id` yet (`null`). It needs no `Idempotency-Key`.
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `dry_run` | query | boolean | No | `true` answers what would be created and creates nothing. No `Idempotency-Key` is needed. | default `false` |
-| `Idempotency-Key` | header | string | No | Required unless `dry_run=true`. 1 to 128 visible ASCII characters, for example a UUID. See **Writes**. | at least 1 character; at most 128 characters; pattern `^[\x21-\x7E]+$` |
+| Name | Type | Description |
+| --- | --- | --- |
+| `dry_run` | boolean (query) | `true` answers what would be created and creates nothing. No `Idempotency-Key` is needed. Default `false`. |
+| `Idempotency-Key` | string (header) | Required unless `dry_run=true`. 1 to 128 visible ASCII characters, for example a UUID. See **Writes**. At least 1 character. At most 128 characters. Pattern `^[\x21-\x7E]+$`. |
 
 **Request body** (JSON, required):
 
 JSON, at most 64 KiB. A field not listed here is rejected.
 
-| Field | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `cve` | string | No | The CVE to fix, for example `CVE-2026-1234`. Required for `fix_vulnerability`, not allowed otherwise. | at least 1 character; at most 64 characters |
-| `group_id` | integer | No | Every host of this group. Use this or `hosts`. | minimum 1 |
-| `hosts` | array of integer | No | Host ids, 1 to 500, no repeats. Use this or `group_id`. | at least 1 item; at most 500 items; each at least 1; no repeats |
-| `packages` | array of string | No | Package names, 1 to 100, no repeats. Required for `upgrade_packages`, not allowed otherwise. | at least 1 item; at most 100 items; each at most 256 characters; no repeats |
-| `run_at` | string (date-time) | No | RFC 3339. Schedule the jobs for this time instead of queueing them now. In the future, at most 366 days ahead. |  |
-| `type` | string | Yes | See `POST /jobs`. | one of `upgrade_all`, `upgrade_packages`, `fix_vulnerability` |
-
-*Fix a CVE across a group:*
-
-```json
-{
-  "cve": "CVE-2026-1234",
-  "group_id": 7,
-  "type": "fix_vulnerability"
-}
-```
+| Field | Type | Description |
+| --- | --- | --- |
+| `type` | string | Required. See `POST /jobs`. One of `upgrade_all`, `upgrade_packages`, `fix_vulnerability`. |
+| `hosts` | array of integer | Host ids, 1 to 500, no repeats. Use this or `group_id`. At least 1 item. At most 500 items. Each at least 1. No repeats. |
+| `group_id` | integer | Every host of this group. Use this or `hosts`. Minimum 1. |
+| `packages` | array of string | Package names, 1 to 100, no repeats. Required for `upgrade_packages`, not allowed otherwise. At least 1 item. At most 100 items. Each at most 256 characters. No repeats. |
+| `cve` | string | The CVE to fix, for example `CVE-2026-1234`. Required for `fix_vulnerability`, not allowed otherwise. At least 1 character. At most 64 characters. |
+| `run_at` | string (date-time) | RFC 3339. Schedule the jobs for this time instead of queueing them now. In the future, at most 366 days ahead. |
 
 *Upgrade two packages on two hosts, tonight:*
 
 ```json
 {
+  "type": "upgrade_packages",
   "hosts": [
     1412,
     1413
@@ -1442,8 +1433,17 @@ JSON, at most 64 KiB. A field not listed here is rejected.
     "openssl",
     "libssl3"
   ],
-  "run_at": "2026-12-06T02:00:00Z",
-  "type": "upgrade_packages"
+  "run_at": "2026-12-06T02:00:00Z"
+}
+```
+
+*Fix a CVE across a group:*
+
+```json
+{
+  "type": "fix_vulnerability",
+  "group_id": 7,
+  "cve": "CVE-2026-1234"
 }
 ```
 
@@ -1456,39 +1456,39 @@ JSON, at most 64 KiB. A field not listed here is rejected.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `dry_run` | boolean | Yes | `true` when nothing was created. |  |
-| `results` | array of object | Yes | One entry per target host. |  |
-| `results[].host` | object | Yes | A host named inside another resource. |  |
-| `results[].host.display_name` | string | Yes | The custom hostname if one is set in SysWard, otherwise the hostname. |  |
-| `results[].host.hostname` | string | Yes |  |  |
-| `results[].host.id` | integer | Yes |  |  |
-| `results[].jobs` | array of object | Yes | The jobs created. Empty when `run_at` was given. |  |
-| `results[].jobs[].created_at` | string (date-time), or null | Yes |  |  |
-| `results[].jobs[].error_message` | string, or null | Yes |  |  |
-| `results[].jobs[].error_truncated` | boolean | Yes |  |  |
-| `results[].jobs[].finished_at` | string (date-time), or null | Yes |  |  |
-| `results[].jobs[].host` | object | Yes | A host named inside another resource. |  |
-| `results[].jobs[].id` | integer, or null | Yes |  |  |
-| `results[].jobs[].status` | string | Yes | See `GET /jobs` for the meaning of each status. | one of `pending`, `completed`, `failed`, `cancelled` |
-| `results[].jobs[].type` | string | Yes | The kind of job. See `GET /jobs` for the mapping. | one of `upgrade_package`, `hold_package`, `unhold_package`, `other` |
-| `results[].jobs[].updated_at` | string (date-time), or null | Yes |  |  |
-| `results[].jobs[].value` | string | Yes |  |  |
-| `results[].reason` | string, or null | Yes | Set when the whole host was refused; `null` otherwise. | one of `held`, `already_queued`, `already_scheduled`, `not_pending`, `unsupported_host`, `shared_identity`, `no_fix` |
-| `results[].schedules` | array of object | Yes | The scheduled jobs created. Empty unless `run_at` was given. |  |
-| `results[].schedules[].host` | object | Yes | A host named inside another resource. |  |
-| `results[].schedules[].id` | integer, or null | Yes |  |  |
-| `results[].schedules[].run_at` | string (date-time), or null | Yes |  |  |
-| `results[].schedules[].scheduled_by` | object, or null | Yes | The member who created the token. |  |
-| `results[].schedules[].status` | string | Yes |  | one of `pending` |
-| `results[].schedules[].type` | string | Yes | The kind of job. See `GET /jobs` for the mapping. | one of `upgrade_package`, `hold_package`, `unhold_package`, `other` |
-| `results[].schedules[].value` | string | Yes |  |  |
-| `results[].skipped` | array of object | Yes | Packages that got no job, at most 25 per host. |  |
-| `results[].skipped[].package` | string | Yes |  |  |
-| `results[].skipped[].reason` | string | Yes | Why a host or a package got no job. See `POST /jobs`. | one of `held`, `already_queued`, `already_scheduled`, `not_pending`, `unsupported_host`, `shared_identity`, `no_fix` |
-| `results[].skipped_total` | integer | Yes | How many packages were skipped on this host, listed or not. |  |
-| `run_at` | string (date-time), or null | Yes | The time the jobs are scheduled for, or `null` when they were queued now. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `dry_run` | boolean | `true` when nothing was created. |
+| `run_at` | string (date-time) | Can be null. The time the jobs are scheduled for, or `null` when they were queued now. |
+| `results` | array of object | One entry per target host. |
+| `results[].host` | object | A host named inside another resource. |
+| `results[].host.id` | integer |  |
+| `results[].host.hostname` | string |  |
+| `results[].host.display_name` | string | The custom hostname if one is set in SysWard, otherwise the hostname. |
+| `results[].reason` | string | Can be null. Set when the whole host was refused; `null` otherwise. One of `held`, `already_queued`, `already_scheduled`, `not_pending`, `unsupported_host`, `shared_identity`, `no_fix`. |
+| `results[].jobs` | array of object | The jobs created. Empty when `run_at` was given. |
+| `results[].jobs[].id` | integer | Can be null. |
+| `results[].jobs[].host` | object | A host named inside another resource. |
+| `results[].jobs[].type` | string | The kind of job. See `GET /jobs` for the mapping. One of `upgrade_package`, `hold_package`, `unhold_package`, `other`. |
+| `results[].jobs[].value` | string |  |
+| `results[].jobs[].status` | string | See `GET /jobs` for the meaning of each status. One of `pending`, `completed`, `failed`, `cancelled`. |
+| `results[].jobs[].error_message` | string | Can be null. |
+| `results[].jobs[].error_truncated` | boolean |  |
+| `results[].jobs[].created_at` | string (date-time) | Can be null. |
+| `results[].jobs[].updated_at` | string (date-time) | Can be null. |
+| `results[].jobs[].finished_at` | string (date-time) | Can be null. |
+| `results[].schedules` | array of object | The scheduled jobs created. Empty unless `run_at` was given. |
+| `results[].schedules[].id` | integer | Can be null. |
+| `results[].schedules[].host` | object | A host named inside another resource. |
+| `results[].schedules[].type` | string | The kind of job. See `GET /jobs` for the mapping. One of `upgrade_package`, `hold_package`, `unhold_package`, `other`. |
+| `results[].schedules[].value` | string |  |
+| `results[].schedules[].run_at` | string (date-time) | Can be null. |
+| `results[].schedules[].status` | string | One of `pending`. |
+| `results[].schedules[].scheduled_by` | object | Can be null. The member who created the token. |
+| `results[].skipped` | array of object | Packages that got no job, at most 25 per host. |
+| `results[].skipped[].package` | string |  |
+| `results[].skipped[].reason` | string | Why a host or a package got no job. See `POST /jobs`. One of `held`, `already_queued`, `already_scheduled`, `not_pending`, `unsupported_host`, `shared_identity`, `no_fix`. |
+| `results[].skipped_total` | integer | How many packages were skipped on this host, listed or not. |
 
 Fields nested deeper than this are listed in the [OpenAPI document](https://sysward.com/api/v2/openapi.json).
 
@@ -1516,29 +1516,29 @@ Fields nested deeper than this are listed in the [OpenAPI document](https://sysw
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `id` | path | integer | Yes | The job ID. | minimum 1 |
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The job ID. Minimum 1. |
 
 **Success response:** `200` — The job.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `created_at` | string (date-time), or null | Yes |  |  |
-| `error_message` | string, or null | Yes | What the host reported for a `failed` job, at most 4,000 characters; `null` otherwise. |  |
-| `error_truncated` | boolean | Yes | `true` when `error_message` was cut at 4,000 characters. |  |
-| `finished_at` | string (date-time), or null | Yes | When the job ended. `null` while it is `pending`. |  |
-| `host` | object | Yes | A host named inside another resource. |  |
-| `host.display_name` | string | Yes | The custom hostname if one is set in SysWard, otherwise the hostname. |  |
-| `host.hostname` | string | Yes |  |  |
-| `host.id` | integer | Yes |  |  |
-| `id` | integer | Yes |  |  |
-| `status` | string | Yes | See `GET /jobs` for the meaning of each status. | one of `pending`, `completed`, `failed`, `cancelled` |
-| `type` | string | Yes | The kind of job. See `GET /jobs` for the mapping. | one of `upgrade_package`, `hold_package`, `unhold_package`, `other` |
-| `updated_at` | string (date-time), or null | Yes | When the job last changed. For a finished job that is when it ended. |  |
-| `value` | string | Yes | The package the job is about. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | integer |  |
+| `host` | object | A host named inside another resource. |
+| `host.id` | integer |  |
+| `host.hostname` | string |  |
+| `host.display_name` | string | The custom hostname if one is set in SysWard, otherwise the hostname. |
+| `type` | string | The kind of job. See `GET /jobs` for the mapping. One of `upgrade_package`, `hold_package`, `unhold_package`, `other`. |
+| `value` | string | The package the job is about. |
+| `status` | string | See `GET /jobs` for the meaning of each status. One of `pending`, `completed`, `failed`, `cancelled`. |
+| `error_message` | string | Can be null. What the host reported for a `failed` job, at most 4,000 characters; `null` otherwise. |
+| `error_truncated` | boolean | `true` when `error_message` was cut at 4,000 characters. |
+| `created_at` | string (date-time) | Can be null. |
+| `updated_at` | string (date-time) | Can be null. When the job last changed. For a finished job that is when it ended. |
+| `finished_at` | string (date-time) | Can be null. When the job ended. `null` while it is `pending`. |
 
 **Errors:**
 
@@ -1571,29 +1571,29 @@ belongs to another organisation or has been pruned is `404`, the same answer for
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `id` | path | integer | Yes | The job ID. | minimum 1 |
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The job ID. Minimum 1. |
 
 **Success response:** `200` — The job, now cancelled.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `created_at` | string (date-time), or null | Yes |  |  |
-| `error_message` | string, or null | Yes | What the host reported for a `failed` job, at most 4,000 characters; `null` otherwise. |  |
-| `error_truncated` | boolean | Yes | `true` when `error_message` was cut at 4,000 characters. |  |
-| `finished_at` | string (date-time), or null | Yes | When the job ended. `null` while it is `pending`. |  |
-| `host` | object | Yes | A host named inside another resource. |  |
-| `host.display_name` | string | Yes | The custom hostname if one is set in SysWard, otherwise the hostname. |  |
-| `host.hostname` | string | Yes |  |  |
-| `host.id` | integer | Yes |  |  |
-| `id` | integer | Yes |  |  |
-| `status` | string | Yes | See `GET /jobs` for the meaning of each status. | one of `pending`, `completed`, `failed`, `cancelled` |
-| `type` | string | Yes | The kind of job. See `GET /jobs` for the mapping. | one of `upgrade_package`, `hold_package`, `unhold_package`, `other` |
-| `updated_at` | string (date-time), or null | Yes | When the job last changed. For a finished job that is when it ended. |  |
-| `value` | string | Yes | The package the job is about. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | integer |  |
+| `host` | object | A host named inside another resource. |
+| `host.id` | integer |  |
+| `host.hostname` | string |  |
+| `host.display_name` | string | The custom hostname if one is set in SysWard, otherwise the hostname. |
+| `type` | string | The kind of job. See `GET /jobs` for the mapping. One of `upgrade_package`, `hold_package`, `unhold_package`, `other`. |
+| `value` | string | The package the job is about. |
+| `status` | string | See `GET /jobs` for the meaning of each status. One of `pending`, `completed`, `failed`, `cancelled`. |
+| `error_message` | string | Can be null. What the host reported for a `failed` job, at most 4,000 characters; `null` otherwise. |
+| `error_truncated` | boolean | `true` when `error_message` was cut at 4,000 characters. |
+| `created_at` | string (date-time) | Can be null. |
+| `updated_at` | string (date-time) | Can be null. When the job last changed. For a finished job that is when it ended. |
+| `finished_at` | string (date-time) | Can be null. When the job ended. `null` while it is `pending`. |
 
 **Errors:**
 
@@ -1619,31 +1619,31 @@ as in the web app. `status` is `pending` until the time comes, then `finished` (
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `limit` | query | integer | No | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. | default `100`; minimum 1 |
-| `cursor` | query | string | No | The `next_cursor` of the previous page. Treat it as opaque. | at most 200 characters |
+| Name | Type | Description |
+| --- | --- | --- |
+| `limit` | integer (query) | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. Default `100`. Minimum 1. |
+| `cursor` | string (query) | The `next_cursor` of the previous page. Treat it as opaque. At most 200 characters. |
 
 **Success response:** `200` — A page of scheduled jobs.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `data` | array of object | Yes |  |  |
-| `data[].host` | object | Yes | A host named inside another resource. |  |
-| `data[].host.display_name` | string | Yes | The custom hostname if one is set in SysWard, otherwise the hostname. |  |
-| `data[].host.hostname` | string | Yes |  |  |
-| `data[].host.id` | integer | Yes |  |  |
-| `data[].id` | integer | Yes |  |  |
-| `data[].run_at` | string (date-time), or null | Yes |  |  |
-| `data[].scheduled_by` | object, or null | Yes | The member who scheduled it; `null` when that member is no longer in the organisation. |  |
-| `data[].scheduled_by.email` | string | Yes |  |  |
-| `data[].scheduled_by.id` | integer | Yes |  |  |
-| `data[].status` | string | Yes | `pending` until `run_at`, then `finished` (a job was queued) or `skipped` (nothing was left to upgrade). `cancelled` is returned only by `DELETE /schedules/{id}`; the list leaves cancelled schedules out. | one of `pending`, `finished`, `skipped`, `cancelled` |
-| `data[].type` | string | Yes | The kind of job. See `GET /jobs` for the mapping. | one of `upgrade_package`, `hold_package`, `unhold_package`, `other` |
-| `data[].value` | string | Yes |  |  |
-| `next_cursor` | string, or null | Yes | Pass as `cursor` to get the next page. `null` on the last page. |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].id` | integer |  |
+| `data[].host` | object | A host named inside another resource. |
+| `data[].host.id` | integer |  |
+| `data[].host.hostname` | string |  |
+| `data[].host.display_name` | string | The custom hostname if one is set in SysWard, otherwise the hostname. |
+| `data[].type` | string | The kind of job. See `GET /jobs` for the mapping. One of `upgrade_package`, `hold_package`, `unhold_package`, `other`. |
+| `data[].value` | string |  |
+| `data[].run_at` | string (date-time) | Can be null. |
+| `data[].status` | string | `pending` until `run_at`, then `finished` (a job was queued) or `skipped` (nothing was left to upgrade). `cancelled` is returned only by `DELETE /schedules/{id}`; the list leaves cancelled schedules out. One of `pending`, `finished`, `skipped`, `cancelled`. |
+| `data[].scheduled_by` | object | Can be null. The member who scheduled it; `null` when that member is no longer in the organisation. |
+| `data[].scheduled_by.id` | integer |  |
+| `data[].scheduled_by.email` | string |  |
+| `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
 
 **Errors:**
 
@@ -1669,28 +1669,28 @@ An id that does not exist or belongs to another organisation is `404`, the same 
 
 **Parameters:**
 
-| Name | In | Type | Required | Description | Limits |
-| --- | --- | --- | --- | --- | --- |
-| `id` | path | integer | Yes | The schedule ID. | minimum 1 |
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The schedule ID. Minimum 1. |
 
 **Success response:** `200` — The schedule, now cancelled.
 
 Body (`application/json`):
 
-| Field | Type | Always returned | Description | Limits |
-| --- | --- | --- | --- | --- |
-| `host` | object | Yes | A host named inside another resource. |  |
-| `host.display_name` | string | Yes | The custom hostname if one is set in SysWard, otherwise the hostname. |  |
-| `host.hostname` | string | Yes |  |  |
-| `host.id` | integer | Yes |  |  |
-| `id` | integer | Yes |  |  |
-| `run_at` | string (date-time), or null | Yes |  |  |
-| `scheduled_by` | object, or null | Yes | The member who scheduled it; `null` when that member is no longer in the organisation. |  |
-| `scheduled_by.email` | string | Yes |  |  |
-| `scheduled_by.id` | integer | Yes |  |  |
-| `status` | string | Yes | `pending` until `run_at`, then `finished` (a job was queued) or `skipped` (nothing was left to upgrade). `cancelled` is returned only by `DELETE /schedules/{id}`; the list leaves cancelled schedules out. | one of `pending`, `finished`, `skipped`, `cancelled` |
-| `type` | string | Yes | The kind of job. See `GET /jobs` for the mapping. | one of `upgrade_package`, `hold_package`, `unhold_package`, `other` |
-| `value` | string | Yes |  |  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | integer |  |
+| `host` | object | A host named inside another resource. |
+| `host.id` | integer |  |
+| `host.hostname` | string |  |
+| `host.display_name` | string | The custom hostname if one is set in SysWard, otherwise the hostname. |
+| `type` | string | The kind of job. See `GET /jobs` for the mapping. One of `upgrade_package`, `hold_package`, `unhold_package`, `other`. |
+| `value` | string |  |
+| `run_at` | string (date-time) | Can be null. |
+| `status` | string | `pending` until `run_at`, then `finished` (a job was queued) or `skipped` (nothing was left to upgrade). `cancelled` is returned only by `DELETE /schedules/{id}`; the list leaves cancelled schedules out. One of `pending`, `finished`, `skipped`, `cancelled`. |
+| `scheduled_by` | object | Can be null. The member who scheduled it; `null` when that member is no longer in the organisation. |
+| `scheduled_by.id` | integer |  |
+| `scheduled_by.email` | string |  |
 
 **Errors:**
 
@@ -1750,7 +1750,7 @@ Body (`application/x-ndjson`): One JSON object per line, then a final `{"_end": 
 
 Body (`text/csv`): A header row, then one row per item, in a fixed column order. Values are quoted as RFC 4180 requires.
 
-```text
+```bash
 id,hostname,display_name,os_name,os_version,group_id,group_name,pending_updates,pending_security_updates,reboot_required,status,last_report_at,agent_version,cpu_count,memory,shares_identifier,created_at
 1412,web-01.example.com,web-01,ubuntu,24.04,7,Production,6,2,false,reporting,2026-12-04T15:00:12Z,1087,4,8143512,false,2026-03-18T09:30:00Z
 ```
@@ -1799,7 +1799,7 @@ Body (`application/x-ndjson`): One JSON object per line, then a final `{"_end": 
 
 Body (`text/csv`): A header row, then one row per item, in a fixed column order. Values are quoted as RFC 4180 requires.
 
-```text
+```bash
 host_id,hostname,cve,severity,known_exploited,package,installed_version,fixed_version,acknowledged
 1412,web-01.example.com,CVE-2026-1234,high,false,openssl,3.0.13-0ubuntu3.2,3.0.13-0ubuntu3.4,false
 ```
