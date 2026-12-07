@@ -19,8 +19,8 @@ the right access it can also create and cancel patch jobs and organize your host
 
 - **Base URL:** `https://sysward.com/api/v2/`
 - **Format:** JSON, with `snake_case` field names and RFC 3339 timestamps in UTC.
-- **Availability:** the hosted SysWard service at sysward.com. The API is not yet
-  available on the [self-hosted appliance](/docs/self-hosted/requirements/).
+- **Availability:** the hosted SysWard service at sysward.com, and the self-hosted
+  appliance. See [On the appliance](#on-the-appliance) for what differs there.
 
 Every operation, parameter, and response is listed in the
 [API reference](/docs/integrations/api-reference/). The same description is
@@ -566,6 +566,37 @@ curl -sS -X PUT "https://sysward.com/api/v2/vulnerabilities/CVE-2024-6387/acknow
 
 Recording the decision a CVE already has is a success with `changed: false`. To bring a
 CVE back into the open lists, send `DELETE` to the same path, which answers `204`.
+
+## On the appliance
+
+The API is part of the [self-hosted appliance](/docs/self-hosted/install/) from the
+December 2026 release. [Update your appliance](/docs/self-hosted/how-to-update/) to
+get it. It works the same way as on the hosted service, with these differences:
+
+- **Base URL:** `https://YOUR_APPLIANCE/api/v2/`, where `YOUR_APPLIANCE` is the
+  hostname or address you use to open the appliance in a browser. The OpenAPI
+  document is at `https://YOUR_APPLIANCE/api/v2/openapi.json`.
+- **Tokens:** create them on **Account > API tokens** on the appliance. A token from
+  sysward.com does not work on an appliance, and the other way round.
+- **Certificate:** the installer generates a self-signed certificate, so API clients
+  refuse the connection until they trust it. Either
+  [install your own certificate](/docs/self-hosted/custom-ssl/), or give the client
+  the appliance's certificate. Copy `/opt/sysward/sysward.cert` from the appliance
+  and pass it to the client, for example:
+
+  ```bash
+  curl --cacert sysward.cert \
+    -H "Authorization: Bearer YOUR_API_TOKEN" \
+    https://YOUR_APPLIANCE/api/v2/summary
+  ```
+
+  The certificate must match the name in the URL. Do not turn certificate checking
+  off in scripts that send a token.
+- **No internet needed:** the API works on an appliance with no internet access.
+- **Turning it off:** the API is on by default. To turn it off, add
+  `PUBLIC_API_ACCESS=off` to `/opt/sysward/.env` and run
+  `sudo systemctl restart sysward`. Existing tokens stop working until you remove the
+  line and restart again.
 
 ## Next steps
 

@@ -24,8 +24,9 @@ https://sysward.com/mcp
 You choose what an assistant may do when you approve the connection. It can always
 read. Patching and organizing hosts are separate boxes you can leave unticked.
 
-The MCP server is part of the hosted SysWard service at sysward.com. It is not yet
-available on the [self-hosted appliance](/docs/self-hosted/requirements/).
+The MCP server is part of the hosted SysWard service at sysward.com and of the
+self-hosted appliance. On the appliance it is used with an API token; see
+[On the appliance](#on-the-appliance).
 
 ## Connect Claude
 
@@ -261,6 +262,39 @@ shows the new ones; if they do not appear, start a new conversation or reconnect
   add to it.
 - **Tokens:** a client that sends an API token works the same way. Change the token's
   access on the same page.
+
+## On the appliance
+
+The MCP server is part of the [self-hosted appliance](/docs/self-hosted/install/) from
+the December 2026 release. [Update your appliance](/docs/self-hosted/how-to-update/)
+to get it. The tools, access levels, and limits are the same as on the hosted service.
+What differs:
+
+- **Address:** `https://YOUR_APPLIANCE/mcp`, where `YOUR_APPLIANCE` is the hostname or
+  address you use to open the appliance in a browser.
+- **Connect with a token:** signing in from an app is not available on the appliance.
+  Create an [API token](/docs/integrations/api/#create-an-api-token) on the
+  appliance's **Account > API tokens** page and configure the client as shown in
+  [Connect another MCP client](#connect-another-mcp-client), with the appliance's
+  address in place of `https://sysward.com/mcp`.
+- **The client must reach the appliance:** a client that runs on your own computer or
+  servers, such as Claude Code, connects over your network. An assistant that runs as
+  a web service connects from the internet and cannot reach an appliance on a private
+  network.
+- **Certificate:** with the installer's self-signed certificate, the client refuses
+  the connection until it trusts the certificate. Either
+  [install your own certificate](/docs/self-hosted/custom-ssl/), or copy
+  `/opt/sysward/sysward.cert` from the appliance and tell the client to trust it.
+  Clients built on Node.js, including Claude Code, read the
+  `NODE_EXTRA_CA_CERTS` environment variable:
+
+  ```bash
+  export NODE_EXTRA_CA_CERTS=/path/to/sysward.cert
+  ```
+
+  The certificate must match the name in the address.
+- **Change access and revoke:** on the appliance's **Account > API tokens** page, as
+  described in [Change what an app can do](#change-what-an-app-can-do).
 
 ## Troubleshooting
 
