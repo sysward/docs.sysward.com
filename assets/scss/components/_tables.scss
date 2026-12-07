@@ -16,3 +16,12 @@ table {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+
+// The first column holds a name (a field, a parameter, a tool): keep it on one
+// line so it is not broken in the middle of a word. A table that then does not
+// fit scrolls inside the column.
+.docs-content table td:first-child code {
+  overflow-wrap: normal;
+  white-space: nowrap;
+  word-break: normal;
+}
