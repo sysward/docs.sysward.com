@@ -58,6 +58,14 @@ body.dark.home .navbar {
   border-bottom: 0;
 }
 
+body.dark .logo-light {
+  display: none !important;
+}
+
+body.dark .logo-dark {
+  display: inline-block !important;
+}
+
 body.dark .navbar-brand .logo-light {
   display: none;
 }
@@ -277,14 +285,6 @@ body.dark .navbar .menu-icon .navicon {
 body.dark .navbar .menu-icon .navicon::before,
 body.dark .navbar .menu-icon .navicon::after {
   background: $navbar-dark-color;
-}
-
-body.dark .logo-light {
-  display: none !important;
-}
-
-body.dark .logo-dark {
-  display: inline-block !important;
 }
 
 body.dark .bg-light {
