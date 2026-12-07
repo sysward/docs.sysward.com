@@ -1,0 +1,4909 @@
+{
+  "components": {
+    "headers": {
+      "RateLimitLimit": {
+        "description": "Requests allowed per minute for this token and method class.",
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "RateLimitRemaining": {
+        "description": "Requests left in the current allowance.",
+        "schema": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "RateLimitReset": {
+        "description": "Seconds until the allowance is full again.",
+        "schema": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "RetryAfter": {
+        "description": "Seconds to wait before the next request.",
+        "schema": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "WWWAuthenticate": {
+        "description": "Always `Bearer`.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "XRequestId": {
+        "description": "The request ID, also in the problem body.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "parameters": {
+      "AcknowledgedFilter": {
+        "description": "`false` (the default) lists open CVEs, as the web app and `GET /summary` count them. `true` lists\nthe CVEs your organisation has acknowledged, accepted as a risk or snoozed (a snooze that has run\nout counts as open again).\n",
+        "in": "query",
+        "name": "acknowledged",
+        "schema": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "CVEID": {
+        "description": "The CVE id, for example `CVE-2026-12345`. Matched case-insensitively.",
+        "in": "path",
+        "name": "cve",
+        "required": true,
+        "schema": {
+          "maxLength": 40,
+          "pattern": "^[Cc][Vv][Ee]-[0-9]{4}-[0-9]{4,}$",
+          "type": "string"
+        }
+      },
+      "CreatedAfterFilter": {
+        "description": "Only jobs created after this RFC 3339 timestamp, for example `2026-12-05T10:00:00Z`. A finished job counts from when it was created, not when it ended.",
+        "in": "query",
+        "name": "created_after",
+        "schema": {
+          "maxLength": 40,
+          "type": "string"
+        }
+      },
+      "Cursor": {
+        "description": "The `next_cursor` of the previous page. Treat it as opaque.",
+        "in": "query",
+        "name": "cursor",
+        "schema": {
+          "maxLength": 200,
+          "type": "string"
+        }
+      },
+      "DryRun": {
+        "description": "`true` answers what would be created and creates nothing. No `Idempotency-Key` is needed.",
+        "in": "query",
+        "name": "dry_run",
+        "schema": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "FixAvailableFilter": {
+        "description": "Only CVEs with a published fixed version (`true`) or without one (`false`).",
+        "in": "query",
+        "name": "fix_available",
+        "schema": {
+          "type": "boolean"
+        }
+      },
+      "GroupID": {
+        "description": "The group ID.",
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "HostID": {
+        "description": "The host ID.",
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "IdempotencyKey": {
+        "description": "Required unless `dry_run=true`. 1 to 128 visible ASCII characters, for example a UUID. See **Writes**.\n",
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": false,
+        "schema": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[\\x21-\\x7E]+$",
+          "type": "string"
+        }
+      },
+      "JobID": {
+        "description": "The job ID.",
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "JobStatusFilter": {
+        "description": "Only jobs with this status.",
+        "in": "query",
+        "name": "status",
+        "schema": {
+          "enum": [
+            "pending",
+            "completed",
+            "failed",
+            "cancelled"
+          ],
+          "type": "string"
+        }
+      },
+      "JobTypeFilter": {
+        "description": "Only jobs of this type.",
+        "in": "query",
+        "name": "type",
+        "schema": {
+          "enum": [
+            "upgrade_package",
+            "hold_package",
+            "unhold_package",
+            "other"
+          ],
+          "type": "string"
+        }
+      },
+      "KeyCursor": {
+        "description": "The `next_cursor` of the previous page. Treat it as opaque. Cursors of lists keyed by package names can be longer than other cursors.",
+        "in": "query",
+        "name": "cursor",
+        "schema": {
+          "maxLength": 1140,
+          "type": "string"
+        }
+      },
+      "KnownExploitedFilter": {
+        "description": "Only CVEs in the CISA Known Exploited Vulnerabilities catalog (`true`) or only those that are not (`false`).",
+        "in": "query",
+        "name": "known_exploited",
+        "schema": {
+          "type": "boolean"
+        }
+      },
+      "Limit": {
+        "description": "Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected.",
+        "in": "query",
+        "name": "limit",
+        "schema": {
+          "default": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "SecurityFilter": {
+        "description": "Only security updates (`true`) or only updates that are not security updates (`false`).",
+        "in": "query",
+        "name": "security",
+        "schema": {
+          "type": "boolean"
+        }
+      },
+      "SeverityFilter": {
+        "description": "Only this severity. Vendor ratings are mapped to these five buckets as the web app does.",
+        "in": "query",
+        "name": "severity",
+        "schema": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ],
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "content": {
+          "application/problem+json": {
+            "example": {
+              "code": "validation_failed",
+              "detail": "cursor is not valid. Use the next_cursor value from a previous response.",
+              "request_id": "5b1d8c0e-3f4a-4c43-9a55-2d3f7b8f6a10",
+              "status": 400,
+              "title": "Bad Request",
+              "type": "about:blank"
+            },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description": "A parameter is missing or invalid, or an API token was sent in the query string.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/XRequestId"
+          }
+        }
+      },
+      "Conflict": {
+        "content": {
+          "application/problem+json": {
+            "example": {
+              "code": "job_already_finished",
+              "detail": "This job has already finished and cannot be cancelled.",
+              "request_id": "5b1d8c0e-3f4a-4c43-9a55-2d3f7b8f6a10",
+              "status": 409,
+              "title": "Conflict",
+              "type": "about:blank"
+            },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description": "The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the\n`Idempotency-Key` was used with a different request), `job_already_finished`,\n`job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id\nis `group_id`), or `group_not_empty` (the number of hosts is `host_count`).\n",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/XRequestId"
+          }
+        }
+      },
+      "Forbidden": {
+        "content": {
+          "application/problem+json": {
+            "example": {
+              "code": "insufficient_scope",
+              "detail": "This token does not have the read scope.",
+              "request_id": "5b1d8c0e-3f4a-4c43-9a55-2d3f7b8f6a10",
+              "status": 403,
+              "title": "Forbidden",
+              "type": "about:blank"
+            },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description": "The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising).",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/XRequestId"
+          }
+        }
+      },
+      "InternalError": {
+        "content": {
+          "application/problem+json": {
+            "example": {
+              "code": "internal_error",
+              "detail": "An internal error occurred. Quote the request ID when you contact support.",
+              "request_id": "5b1d8c0e-3f4a-4c43-9a55-2d3f7b8f6a10",
+              "status": 500,
+              "title": "Internal Server Error",
+              "type": "about:blank"
+            },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description": "Something went wrong on our side. Retry, and quote the request ID if it keeps happening.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/XRequestId"
+          }
+        }
+      },
+      "NotFound": {
+        "content": {
+          "application/problem+json": {
+            "example": {
+              "code": "not_found",
+              "detail": "The requested resource was not found.",
+              "request_id": "5b1d8c0e-3f4a-4c43-9a55-2d3f7b8f6a10",
+              "status": 404,
+              "title": "Not Found",
+              "type": "about:blank"
+            },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description": "No such resource in your organisation. The response is the same whether the ID exists in another\norganisation or does not exist at all.\n",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/XRequestId"
+          }
+        }
+      },
+      "PayloadTooLarge": {
+        "content": {
+          "application/problem+json": {
+            "example": {
+              "code": "payload_too_large",
+              "detail": "The request body is larger than 64 KiB.",
+              "request_id": "5b1d8c0e-3f4a-4c43-9a55-2d3f7b8f6a10",
+              "status": 413,
+              "title": "Request Entity Too Large",
+              "type": "about:blank"
+            },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description": "The request body is larger than 64 KiB.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/XRequestId"
+          }
+        }
+      },
+      "ServiceUnavailable": {
+        "content": {
+          "application/problem+json": {
+            "example": {
+              "code": "temporarily_unavailable",
+              "detail": "The service could not take this request in time. Try again shortly.",
+              "request_id": "5b1d8c0e-3f4a-4c43-9a55-2d3f7b8f6a10",
+              "status": 503,
+              "title": "Service Unavailable",
+              "type": "about:blank"
+            },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description": "The database could not take the request in time (a lock was held too long, or the request ran past 60\nseconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same\n`Idempotency-Key` is safe.\n",
+        "headers": {
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          },
+          "X-Request-Id": {
+            "$ref": "#/components/headers/XRequestId"
+          }
+        }
+      },
+      "TooManyRequests": {
+        "content": {
+          "application/problem+json": {
+            "example": {
+              "code": "rate_limited",
+              "detail": "Rate limit exceeded. Retry after the number of seconds in the Retry-After header.",
+              "request_id": "5b1d8c0e-3f4a-4c43-9a55-2d3f7b8f6a10",
+              "status": 429,
+              "title": "Too Many Requests",
+              "type": "about:blank"
+            },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description": "The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for\nthe organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the\ntoken's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds.\n",
+        "headers": {
+          "RateLimit-Limit": {
+            "$ref": "#/components/headers/RateLimitLimit"
+          },
+          "RateLimit-Remaining": {
+            "$ref": "#/components/headers/RateLimitRemaining"
+          },
+          "RateLimit-Reset": {
+            "$ref": "#/components/headers/RateLimitReset"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          },
+          "X-Request-Id": {
+            "$ref": "#/components/headers/XRequestId"
+          }
+        }
+      },
+      "Unauthorized": {
+        "content": {
+          "application/problem+json": {
+            "example": {
+              "code": "unauthorized",
+              "detail": "A valid API token is required.",
+              "request_id": "5b1d8c0e-3f4a-4c43-9a55-2d3f7b8f6a10",
+              "status": 401,
+              "title": "Unauthorized",
+              "type": "about:blank"
+            },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description": "The token is missing, malformed, unknown, expired or revoked, or its organisation does not have\nAPI access. The response is identical for every one of these reasons.\n",
+        "headers": {
+          "WWW-Authenticate": {
+            "$ref": "#/components/headers/WWWAuthenticate"
+          },
+          "X-Request-Id": {
+            "$ref": "#/components/headers/XRequestId"
+          }
+        }
+      },
+      "Unprocessable": {
+        "content": {
+          "application/problem+json": {
+            "example": {
+              "code": "too_many_jobs",
+              "detail": "This request would create more than 5000 jobs. Split it into smaller requests.",
+              "request_id": "5b1d8c0e-3f4a-4c43-9a55-2d3f7b8f6a10",
+              "status": 422,
+              "title": "Unprocessable Entity",
+              "type": "about:blank"
+            },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description": "The request is valid but the API will not carry it out as asked: `too_many_jobs` (more than 5,000 jobs\nin one request), `too_many_hosts` (a group of more than 500 hosts) or `too_many_schedules` (the organization would\npass 10,000 pending schedules) or `too_many_groups` (the organization has 2,000 groups). Nothing was created. Also `package_not_installed` (a hold of\na name the host does not have installed), `unsupported_host` (a host whose operating system has no package holds)\nand `invalid_acknowledgement` (see `PUT /vulnerabilities/{cve}/acknowledgement`).\n",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/XRequestId"
+          }
+        }
+      },
+      "UnsupportedMediaType": {
+        "content": {
+          "application/problem+json": {
+            "example": {
+              "code": "unsupported_media_type",
+              "detail": "Send the request body as application/json.",
+              "request_id": "5b1d8c0e-3f4a-4c43-9a55-2d3f7b8f6a10",
+              "status": 415,
+              "title": "Unsupported Media Type",
+              "type": "about:blank"
+            },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description": "The request body is not `application/json`.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/XRequestId"
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Acknowledgement": {
+        "properties": {
+          "changed": {
+            "description": "False when this decision was already recorded; nothing was written.",
+            "type": "boolean"
+          },
+          "cve": {
+            "example": "CVE-2026-1234",
+            "type": "string"
+          },
+          "note": {
+            "description": "Text a member wrote. Control characters are removed. Treat it as untrusted input.",
+            "type": "string"
+          },
+          "set_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserRef"
+              }
+            ],
+            "description": "The member who recorded the decision, or `null` if they have left the organisation.",
+            "nullable": true
+          },
+          "snoozed_until": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "acknowledged",
+              "accepted_risk",
+              "snoozed"
+            ],
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cve",
+          "status",
+          "snoozed_until",
+          "note",
+          "set_by",
+          "updated_at",
+          "changed"
+        ],
+        "type": "object"
+      },
+      "AcknowledgementRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "description": "Required for `accepted_risk`. Trimmed, with no control characters.",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "snoozed_until": {
+            "description": "Required for `snoozed`, in the future and at most 366 days ahead. Ignored otherwise.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "acknowledged",
+              "accepted_risk",
+              "snoozed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "AffectedHost": {
+        "properties": {
+          "fixed_version": {
+            "nullable": true,
+            "type": "string"
+          },
+          "host": {
+            "$ref": "#/components/schemas/HostRef"
+          },
+          "installed_version": {
+            "example": "3.0.13-0ubuntu3.2",
+            "type": "string"
+          },
+          "package": {
+            "example": "openssl",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "package",
+          "installed_version",
+          "fixed_version"
+        ],
+        "type": "object"
+      },
+      "Compliance": {
+        "properties": {
+          "coverage": {
+            "description": "Which hosts the other sections describe.",
+            "properties": {
+              "by_state": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "description": "Number of hosts per coverage state.",
+                "type": "object"
+              },
+              "covered": {
+                "description": "Hosts whose CVE numbers can be relied on.",
+                "type": "integer"
+              },
+              "hosts": {
+                "description": "Live hosts of the organisation.",
+                "type": "integer"
+              },
+              "hosts_without_coverage": {
+                "description": "At most 50 of the hosts counted in `not_covered`.",
+                "items": {
+                  "$ref": "#/components/schemas/ComplianceCoverageHost"
+                },
+                "type": "array"
+              },
+              "hosts_without_coverage_total": {
+                "description": "Equals `not_covered`.",
+                "type": "integer"
+              },
+              "not_covered": {
+                "description": "Hosts known not to have usable CVE data.",
+                "type": "integer"
+              },
+              "unchecked": {
+                "description": "Hosts whose coverage could not be established because the CVE data service did not answer.",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "hosts",
+              "covered",
+              "unchecked",
+              "not_covered",
+              "by_state",
+              "hosts_without_coverage",
+              "hosts_without_coverage_total"
+            ],
+            "type": "object"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "known_exploited": {
+            "description": "CVEs from CISA's Known Exploited Vulnerabilities catalog that are open on your hosts.",
+            "properties": {
+              "due_soon": {
+                "description": "Open CVEs due within 7 days.",
+                "type": "integer"
+              },
+              "findings": {
+                "description": "At most 50 CVEs, earliest due date first.",
+                "items": {
+                  "$ref": "#/components/schemas/ComplianceKEVFinding"
+                },
+                "type": "array"
+              },
+              "findings_total": {
+                "description": "The CVEs the report holds (at most 1,000).",
+                "type": "integer"
+              },
+              "handled": {
+                "description": "CVEs you have acknowledged, accepted or snoozed.",
+                "type": "integer"
+              },
+              "intel_available": {
+                "description": "`false` when no catalog has been loaded (an appliance without internet access). The section is then empty.",
+                "type": "boolean"
+              },
+              "open": {
+                "description": "CVEs with no decision.",
+                "type": "integer"
+              },
+              "overdue": {
+                "description": "Open CVEs past CISA's due date.",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "intel_available",
+              "open",
+              "overdue",
+              "due_soon",
+              "handled",
+              "findings",
+              "findings_total"
+            ],
+            "type": "object"
+          },
+          "period": {
+            "description": "The days the report covers, both inclusive.",
+            "properties": {
+              "from": {
+                "example": "2026-09-07",
+                "type": "string"
+              },
+              "to": {
+                "example": "2026-12-05",
+                "type": "string"
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "type": "object"
+          },
+          "remediation": {
+            "description": "How long critical and high findings stay open, and what was resolved in the period.",
+            "properties": {
+              "fixed": {
+                "description": "The part of `resolved` that went away because the package was updated or removed.",
+                "type": "integer"
+              },
+              "fixed_critical_high": {
+                "description": "Critical and high findings fixed in the period.",
+                "type": "integer"
+              },
+              "median_days": {
+                "description": "Median days from first seen to fixed, for `fixed_critical_high`. `null` when there were none.",
+                "format": "double",
+                "nullable": true,
+                "type": "number"
+              },
+              "oldest_open": {
+                "description": "At most 50 open critical and high CVEs, oldest first.",
+                "items": {
+                  "$ref": "#/components/schemas/ComplianceOpenFinding"
+                },
+                "type": "array"
+              },
+              "oldest_open_total": {
+                "description": "The CVEs the report holds (at most 200).",
+                "type": "integer"
+              },
+              "open_findings": {
+                "description": "Open critical and high findings today (one per host and CVE).",
+                "type": "integer"
+              },
+              "open_over_target": {
+                "description": "The part of `open_findings` older than `target_days`.",
+                "type": "integer"
+              },
+              "recently_resolved": {
+                "description": "At most 50 findings resolved in the period, newest first.",
+                "items": {
+                  "$ref": "#/components/schemas/ComplianceResolvedFinding"
+                },
+                "type": "array"
+              },
+              "recently_resolved_total": {
+                "description": "Equals `resolved`.",
+                "type": "integer"
+              },
+              "reclassified": {
+                "description": "The part of `resolved` that is no longer reported for another reason (not evidence of a fix).",
+                "type": "integer"
+              },
+              "recording_since": {
+                "description": "The first day for which resolved findings are recorded, or `null` when none has been recorded yet.",
+                "nullable": true,
+                "type": "string"
+              },
+              "resolved": {
+                "description": "Findings resolved in the period.",
+                "type": "integer"
+              },
+              "target_days": {
+                "description": "The target for critical and high findings.",
+                "example": 30,
+                "type": "integer"
+              },
+              "unknown": {
+                "description": "The part of `resolved` whose reason could not be established.",
+                "type": "integer"
+              },
+              "within_target": {
+                "description": "The part of `fixed_critical_high` fixed within `target_days`.",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "target_days",
+              "open_findings",
+              "open_over_target",
+              "resolved",
+              "fixed",
+              "reclassified",
+              "unknown",
+              "fixed_critical_high",
+              "within_target",
+              "median_days",
+              "recording_since",
+              "oldest_open",
+              "oldest_open_total",
+              "recently_resolved",
+              "recently_resolved_total"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "generated_at",
+          "period",
+          "coverage",
+          "known_exploited",
+          "remediation"
+        ],
+        "type": "object"
+      },
+      "ComplianceCoverageHost": {
+        "properties": {
+          "group": {
+            "description": "The name of the host's group, empty when it has none.",
+            "type": "string"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "id": {
+            "example": 1500,
+            "type": "integer"
+          },
+          "last_report_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "last_scan_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "open_critical_high": {
+            "description": "Open critical and high findings on the host.",
+            "type": "integer"
+          },
+          "os_name": {
+            "type": "string"
+          },
+          "os_version": {
+            "type": "string"
+          },
+          "state": {
+            "description": "Why the host has no usable CVE data.",
+            "example": "unsupported_os",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "hostname",
+          "group",
+          "os_name",
+          "os_version",
+          "state",
+          "last_report_at",
+          "last_scan_at",
+          "open_critical_high"
+        ],
+        "type": "object"
+      },
+      "ComplianceKEVFinding": {
+        "properties": {
+          "cve": {
+            "example": "CVE-2026-1234",
+            "type": "string"
+          },
+          "date_added": {
+            "description": "The day CISA added it to the catalog.",
+            "nullable": true,
+            "type": "string"
+          },
+          "days_until_due": {
+            "description": "Negative when overdue.",
+            "nullable": true,
+            "type": "integer"
+          },
+          "decision": {
+            "description": "Your decision about the CVE (`acknowledged`, `accepted_risk`, `snoozed`), empty when it is open.",
+            "type": "string"
+          },
+          "due_date": {
+            "description": "CISA's due date, `YYYY-MM-DD`.",
+            "nullable": true,
+            "type": "string"
+          },
+          "first_seen": {
+            "description": "When it was first found on one of your hosts.",
+            "type": "string"
+          },
+          "fix_available": {
+            "type": "boolean"
+          },
+          "hosts": {
+            "description": "Hosts the CVE is open on.",
+            "type": "integer"
+          },
+          "package": {
+            "description": "One affected package.",
+            "type": "string"
+          },
+          "package_count": {
+            "description": "Distinct affected packages.",
+            "type": "integer"
+          },
+          "ransomware": {
+            "description": "Known to be used in ransomware campaigns.",
+            "type": "boolean"
+          },
+          "severity": {
+            "example": "critical",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "overdue",
+              "due_soon",
+              "on_track",
+              "no_due_date"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "cve",
+          "severity",
+          "due_date",
+          "date_added",
+          "ransomware",
+          "state",
+          "days_until_due",
+          "hosts",
+          "package",
+          "package_count",
+          "fix_available",
+          "first_seen",
+          "decision"
+        ],
+        "type": "object"
+      },
+      "ComplianceOpenFinding": {
+        "properties": {
+          "age_days": {
+            "type": "integer"
+          },
+          "cve": {
+            "type": "string"
+          },
+          "decision": {
+            "description": "Empty when the CVE is open.",
+            "type": "string"
+          },
+          "first_seen": {
+            "type": "string"
+          },
+          "fix_available": {
+            "type": "boolean"
+          },
+          "hosts": {
+            "type": "integer"
+          },
+          "known_exploited": {
+            "type": "boolean"
+          },
+          "over_target": {
+            "description": "Older than the target in `remediation.target_days`.",
+            "type": "boolean"
+          },
+          "package": {
+            "type": "string"
+          },
+          "severity": {
+            "example": "high",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cve",
+          "severity",
+          "hosts",
+          "package",
+          "first_seen",
+          "age_days",
+          "over_target",
+          "known_exploited",
+          "fix_available",
+          "decision"
+        ],
+        "type": "object"
+      },
+      "ComplianceResolvedFinding": {
+        "properties": {
+          "cve": {
+            "type": "string"
+          },
+          "days": {
+            "description": "Whole days from first seen to resolved.",
+            "type": "integer"
+          },
+          "first_seen": {
+            "type": "string"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "installed_version": {
+            "type": "string"
+          },
+          "known_exploited": {
+            "type": "boolean"
+          },
+          "package": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the finding went away: `updated`, `removed`, `reclassified` or `unknown`.",
+            "type": "string"
+          },
+          "resolved_at": {
+            "type": "string"
+          },
+          "resolved_version": {
+            "description": "The version the host has now, when it changed.",
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hostname",
+          "cve",
+          "severity",
+          "package",
+          "installed_version",
+          "resolved_version",
+          "reason",
+          "known_exploited",
+          "first_seen",
+          "resolved_at",
+          "days"
+        ],
+        "type": "object"
+      },
+      "CreateJobsRequest": {
+        "additionalProperties": false,
+        "description": "Which patch jobs to create, and for which hosts.",
+        "properties": {
+          "cve": {
+            "description": "The CVE to fix, for example `CVE-2026-1234`. Required for `fix_vulnerability`, not allowed otherwise.",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "group_id": {
+            "description": "Every host of this group. Use this or `hosts`.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "hosts": {
+            "description": "Host ids, 1 to 500, no repeats. Use this or `group_id`.",
+            "items": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "packages": {
+            "description": "Package names, 1 to 100, no repeats. Required for `upgrade_packages`, not allowed otherwise.",
+            "items": {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "run_at": {
+            "description": "RFC 3339. Schedule the jobs for this time instead of queueing them now. In the future, at most 366 days ahead.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "description": "See `POST /jobs`.",
+            "enum": [
+              "upgrade_all",
+              "upgrade_packages",
+              "fix_vulnerability"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "CreateJobsResponse": {
+        "properties": {
+          "dry_run": {
+            "description": "`true` when nothing was created.",
+            "type": "boolean"
+          },
+          "results": {
+            "description": "One entry per target host.",
+            "items": {
+              "$ref": "#/components/schemas/HostJobResult"
+            },
+            "type": "array"
+          },
+          "run_at": {
+            "description": "The time the jobs are scheduled for, or `null` when they were queued now.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "dry_run",
+          "run_at",
+          "results"
+        ],
+        "type": "object"
+      },
+      "CreatedJob": {
+        "description": "A job created by the request, with the fields of a `Job`. In a dry run `id`, `created_at` and `updated_at` are `null` because nothing was created.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "error_message": {
+            "nullable": true,
+            "type": "string"
+          },
+          "error_truncated": {
+            "type": "boolean"
+          },
+          "finished_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "host": {
+            "$ref": "#/components/schemas/HostRef"
+          },
+          "id": {
+            "example": 9001,
+            "nullable": true,
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "type": {
+            "$ref": "#/components/schemas/JobType"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "value": {
+            "example": "openssl",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "host",
+          "type",
+          "value",
+          "status",
+          "error_message",
+          "error_truncated",
+          "created_at",
+          "updated_at",
+          "finished_at"
+        ],
+        "type": "object"
+      },
+      "CreatedSchedule": {
+        "description": "A scheduled job created by the request, with the fields of a `Schedule`. In a dry run `id` is `null`.",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostRef"
+          },
+          "id": {
+            "example": 55,
+            "nullable": true,
+            "type": "integer"
+          },
+          "run_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "scheduled_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserRef"
+              }
+            ],
+            "description": "The member who created the token.",
+            "nullable": true,
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "pending"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/JobType"
+          },
+          "value": {
+            "example": "openssl",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "host",
+          "type",
+          "value",
+          "run_at",
+          "status",
+          "scheduled_by"
+        ],
+        "type": "object"
+      },
+      "ExportEnd": {
+        "description": "The last line of an NDJSON export.",
+        "properties": {
+          "_end": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "count": {
+            "description": "The number of items before this line.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "_end",
+          "count"
+        ],
+        "type": "object"
+      },
+      "FleetUpdate": {
+        "properties": {
+          "candidate_versions": {
+            "description": "The versions on offer, at most 20.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "host_count": {
+            "description": "Hosts waiting on an update of this package.",
+            "example": 14,
+            "type": "integer"
+          },
+          "name": {
+            "example": "openssl",
+            "type": "string"
+          },
+          "security": {
+            "description": "`true` when at least one pending update of this package is a security update.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "security",
+          "host_count",
+          "candidate_versions"
+        ],
+        "type": "object"
+      },
+      "FleetUpdateList": {
+        "description": "A page of packages with pending updates.",
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/FleetUpdate"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Pass as `cursor` to get the next page. `null` on the last page.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "type": "object"
+      },
+      "Group": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "host_count": {
+            "description": "Hosts currently in the group.",
+            "example": 18,
+            "type": "integer"
+          },
+          "id": {
+            "example": 7,
+            "type": "integer"
+          },
+          "name": {
+            "example": "Production",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "host_count",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "GroupList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Group"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Pass as `cursor` to get the next page. `null` on the last page.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "type": "object"
+      },
+      "GroupNameRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The group name. Trimmed; 1 to 100 characters, no control or invisible formatting characters.",
+            "example": "Production",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "GroupRef": {
+        "properties": {
+          "id": {
+            "example": 7,
+            "type": "integer"
+          },
+          "name": {
+            "example": "Production",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "Host": {
+        "description": "One host running the SysWard agent.",
+        "properties": {
+          "agent_version": {
+            "description": "The SysWard agent build the host runs.",
+            "example": "1087",
+            "type": "string"
+          },
+          "cpu_count": {
+            "example": 4,
+            "type": "integer"
+          },
+          "created_at": {
+            "description": "When the host first registered.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "display_name": {
+            "description": "The custom hostname if one is set in SysWard, otherwise the hostname.",
+            "example": "web-01",
+            "type": "string"
+          },
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GroupRef"
+              }
+            ],
+            "description": "The group the host is in, or `null` when it has none.",
+            "nullable": true,
+            "type": "object"
+          },
+          "hostname": {
+            "description": "The hostname the host reports.",
+            "example": "web-01.example.com",
+            "type": "string"
+          },
+          "id": {
+            "example": 1412,
+            "type": "integer"
+          },
+          "last_report_at": {
+            "description": "When the host last checked in.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "memory": {
+            "description": "Total memory in kibibytes.",
+            "example": 8143512,
+            "type": "integer"
+          },
+          "os_name": {
+            "description": "Operating system name as reported, for example `ubuntu`.",
+            "example": "ubuntu",
+            "type": "string"
+          },
+          "os_version": {
+            "example": "24.04",
+            "type": "string"
+          },
+          "pending_security_updates": {
+            "description": "The part of `pending_updates` that are security updates.",
+            "example": 2,
+            "type": "integer"
+          },
+          "pending_updates": {
+            "description": "All updates waiting to be installed, security updates included.",
+            "example": 6,
+            "type": "integer"
+          },
+          "reboot_required": {
+            "example": false,
+            "type": "boolean"
+          },
+          "shares_identifier": {
+            "description": "`true` when more than one machine reports as this host because they share an agent\nidentifier. Its numbers are not reliable until each machine has its own.\n",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "`not_reporting` when the host has not checked in within the organisation's dead timeout.",
+            "enum": [
+              "reporting",
+              "not_reporting"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "hostname",
+          "display_name",
+          "os_name",
+          "os_version",
+          "group",
+          "pending_updates",
+          "pending_security_updates",
+          "reboot_required",
+          "status",
+          "last_report_at",
+          "agent_version",
+          "cpu_count",
+          "memory",
+          "shares_identifier",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "HostJobResult": {
+        "description": "What the request did for one host.",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostRef"
+          },
+          "jobs": {
+            "description": "The jobs created. Empty when `run_at` was given.",
+            "items": {
+              "$ref": "#/components/schemas/CreatedJob"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SkipReason"
+              }
+            ],
+            "description": "Set when the whole host was refused; `null` otherwise.",
+            "nullable": true
+          },
+          "schedules": {
+            "description": "The scheduled jobs created. Empty unless `run_at` was given.",
+            "items": {
+              "$ref": "#/components/schemas/CreatedSchedule"
+            },
+            "type": "array"
+          },
+          "skipped": {
+            "description": "Packages that got no job, at most 25 per host.",
+            "items": {
+              "$ref": "#/components/schemas/SkippedPackage"
+            },
+            "type": "array"
+          },
+          "skipped_total": {
+            "description": "How many packages were skipped on this host, listed or not.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "host",
+          "reason",
+          "jobs",
+          "schedules",
+          "skipped",
+          "skipped_total"
+        ],
+        "type": "object"
+      },
+      "HostList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Host"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Pass as `cursor` to get the next page. `null` on the last page.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "type": "object"
+      },
+      "HostMove": {
+        "properties": {
+          "agent_group": {
+            "description": "The group name the host's agent last reported (its `-group` setting), or `null`. Text the host reported:\ncontrol characters are removed.\n",
+            "nullable": true,
+            "type": "string"
+          },
+          "changed": {
+            "description": "False when the host was already in that group (or already in none); nothing was written.",
+            "type": "boolean"
+          },
+          "group_id": {
+            "description": "The host's group now, or `null` for none.",
+            "example": 7,
+            "nullable": true,
+            "type": "integer"
+          },
+          "group_name": {
+            "example": "Production",
+            "nullable": true,
+            "type": "string"
+          },
+          "host_id": {
+            "example": 1412,
+            "type": "integer"
+          },
+          "reverts_at_next_check_in": {
+            "description": "True when the host's next check-in will put it in another group: `agent_group` is set, the host does not\nshare its identity with another machine, and the group that name resolves to (the lowest-id group with\nexactly that name; one is created if there is none) is not the group the host is in now.\n",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "host_id",
+          "group_id",
+          "group_name",
+          "changed",
+          "agent_group",
+          "reverts_at_next_check_in"
+        ],
+        "type": "object"
+      },
+      "HostPackage": {
+        "properties": {
+          "arch": {
+            "description": "Architecture; empty when not reported.",
+            "example": "amd64",
+            "type": "string"
+          },
+          "held": {
+            "description": "`true` when the package is held, so the host will not upgrade it.",
+            "type": "boolean"
+          },
+          "name": {
+            "example": "openssl",
+            "type": "string"
+          },
+          "version": {
+            "description": "The installed version, or `null` when the host's agent has not reported a package inventory.",
+            "example": "3.0.13-0ubuntu3.4",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "arch",
+          "held"
+        ],
+        "type": "object"
+      },
+      "HostPackageList": {
+        "description": "A page of installed packages.",
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/HostPackage"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Pass as `cursor` to get the next page. `null` on the last page.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "type": "object"
+      },
+      "HostRef": {
+        "description": "A host named inside another resource.",
+        "properties": {
+          "display_name": {
+            "description": "The custom hostname if one is set in SysWard, otherwise the hostname.",
+            "example": "web-01",
+            "type": "string"
+          },
+          "hostname": {
+            "example": "web-01.example.com",
+            "type": "string"
+          },
+          "id": {
+            "example": 1412,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "hostname",
+          "display_name"
+        ],
+        "type": "object"
+      },
+      "HostUpdate": {
+        "properties": {
+          "candidate_version": {
+            "example": "3.0.13-0ubuntu3.4",
+            "type": "string"
+          },
+          "installed_version": {
+            "example": "3.0.13-0ubuntu3.2",
+            "type": "string"
+          },
+          "name": {
+            "example": "openssl",
+            "type": "string"
+          },
+          "security": {
+            "description": "`true` when the update is a security update.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "installed_version",
+          "candidate_version",
+          "security"
+        ],
+        "type": "object"
+      },
+      "HostUpdateList": {
+        "description": "A page of pending updates of one host.",
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/HostUpdate"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Pass as `cursor` to get the next page. `null` on the last page.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "type": "object"
+      },
+      "HostVulnerability": {
+        "properties": {
+          "acknowledged": {
+            "description": "`true` when your organisation has acknowledged, accepted or snoozed this CVE.",
+            "type": "boolean"
+          },
+          "cve": {
+            "example": "CVE-2026-1234",
+            "type": "string"
+          },
+          "fixed_version": {
+            "description": "The first version without the CVE, or `null` when no fix has been published.",
+            "nullable": true,
+            "type": "string"
+          },
+          "installed_version": {
+            "example": "3.0.13-0ubuntu3.2",
+            "type": "string"
+          },
+          "known_exploited": {
+            "description": "Listed in the CISA Known Exploited Vulnerabilities catalog.",
+            "type": "boolean"
+          },
+          "package": {
+            "example": "openssl",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          }
+        },
+        "required": [
+          "cve",
+          "severity",
+          "known_exploited",
+          "package",
+          "installed_version",
+          "fixed_version",
+          "acknowledged"
+        ],
+        "type": "object"
+      },
+      "HostVulnerabilityList": {
+        "description": "A page of the vulnerabilities of one host.",
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/HostVulnerability"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Pass as `cursor` to get the next page. `null` on the last page.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "type": "object"
+      },
+      "Job": {
+        "description": "A patch job, waiting for its host's agent or finished.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "error_message": {
+            "description": "What the host reported for a `failed` job, at most 4,000 characters; `null` otherwise.",
+            "nullable": true,
+            "type": "string"
+          },
+          "error_truncated": {
+            "description": "`true` when `error_message` was cut at 4,000 characters.",
+            "type": "boolean"
+          },
+          "finished_at": {
+            "description": "When the job ended. `null` while it is `pending`.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "host": {
+            "$ref": "#/components/schemas/HostRef"
+          },
+          "id": {
+            "example": 9001,
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "type": {
+            "$ref": "#/components/schemas/JobType"
+          },
+          "updated_at": {
+            "description": "When the job last changed. For a finished job that is when it ended.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "value": {
+            "description": "The package the job is about.",
+            "example": "openssl",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "host",
+          "type",
+          "value",
+          "status",
+          "error_message",
+          "error_truncated",
+          "created_at",
+          "updated_at",
+          "finished_at"
+        ],
+        "type": "object"
+      },
+      "JobList": {
+        "description": "A page of jobs.",
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Pass as `cursor` to get the next page. `null` on the last page.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "type": "object"
+      },
+      "JobStatus": {
+        "description": "See `GET /jobs` for the meaning of each status.",
+        "enum": [
+          "pending",
+          "completed",
+          "failed",
+          "cancelled"
+        ],
+        "type": "string"
+      },
+      "JobType": {
+        "description": "The kind of job. See `GET /jobs` for the mapping.",
+        "enum": [
+          "upgrade_package",
+          "hold_package",
+          "unhold_package",
+          "other"
+        ],
+        "type": "string"
+      },
+      "MoveHostRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {
+            "description": "The group to put the host in, or `null` for no group.",
+            "minimum": 1,
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group_id"
+        ],
+        "type": "object"
+      },
+      "PackageHold": {
+        "properties": {
+          "changed": {
+            "description": "False when the package was already as asked; no job was queued and nothing was recorded.",
+            "type": "boolean"
+          },
+          "held": {
+            "description": "Whether the package is held now.",
+            "type": "boolean"
+          },
+          "host_id": {
+            "example": 1412,
+            "type": "integer"
+          },
+          "job_id": {
+            "description": "The job queued for the host's agent, or `null` when nothing changed.",
+            "example": 9002,
+            "nullable": true,
+            "type": "integer"
+          },
+          "package": {
+            "example": "nginx",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host_id",
+          "package",
+          "held",
+          "changed",
+          "job_id"
+        ],
+        "type": "object"
+      },
+      "PackageHost": {
+        "properties": {
+          "arch": {
+            "example": "amd64",
+            "type": "string"
+          },
+          "held": {
+            "type": "boolean"
+          },
+          "host": {
+            "$ref": "#/components/schemas/HostRef"
+          },
+          "name": {
+            "example": "openssl",
+            "type": "string"
+          },
+          "version": {
+            "example": "3.0.13-0ubuntu3.4",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "name",
+          "version",
+          "arch",
+          "held"
+        ],
+        "type": "object"
+      },
+      "PackageHostList": {
+        "description": "A page of hosts that have a package.",
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PackageHost"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Pass as `cursor` to get the next page. `null` on the last page.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "type": "object"
+      },
+      "PackageNameRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "package": {
+            "description": "The package name, as the host reports it.",
+            "example": "nginx",
+            "maxLength": 255,
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "add",
+                "clear",
+                "delete",
+                "exclude",
+                "list",
+                "status"
+              ]
+            },
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9+._:@~-]*$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "package"
+        ],
+        "type": "object"
+      },
+      "Problem": {
+        "description": "An error, as RFC 9457 problem details.",
+        "properties": {
+          "code": {
+            "description": "A stable, machine-readable code. One of `unauthorized`, `insufficient_scope`,\n`token_in_query`, `validation_failed`, `invalid_parameter`, `not_found`,\n`method_not_allowed`, `conflict`, `rate_limited`, `export_in_progress`, `internal_error`,\nand for writes `idempotency_key_required`, `invalid_idempotency_key`, `idempotency_key_reused`,\n`unsupported_media_type`, `payload_too_large`, `too_many_jobs`, `too_many_hosts`,\n`job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `too_many_schedules`, `create_in_progress`,\n`idempotency_storage_full`, `temporarily_unavailable`, and for organising `group_not_empty`,\n`too_many_groups`, `package_not_installed`, `unsupported_host`.\n",
+            "example": "not_found",
+            "type": "string"
+          },
+          "detail": {
+            "description": "What went wrong, for a person. Never contains internal details.",
+            "type": "string"
+          },
+          "group_id": {
+            "description": "On a `409 conflict` for a group name, the id of the group that already has it.",
+            "type": "integer"
+          },
+          "host_count": {
+            "description": "On `group_not_empty`, how many hosts the group still has.",
+            "type": "integer"
+          },
+          "request_id": {
+            "description": "The request ID, also in the `X-Request-Id` header.",
+            "example": "5b1d8c0e-3f4a-4c43-9a55-2d3f7b8f6a10",
+            "type": "string"
+          },
+          "status": {
+            "description": "The HTTP status code.",
+            "example": 404,
+            "type": "integer"
+          },
+          "title": {
+            "description": "The HTTP status text.",
+            "example": "Not Found",
+            "type": "string"
+          },
+          "type": {
+            "description": "A URI reference that identifies the problem type. `about:blank` when the status says it all.",
+            "example": "about:blank",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "code",
+          "request_id"
+        ],
+        "type": "object"
+      },
+      "RenamedGroup": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Group"
+          },
+          {
+            "properties": {
+              "hosts_named_by_agent": {
+                "description": "Hosts of the organisation whose agent last reported the group's old name (`-group NAME`). At their\nnext check-in they are put in a group with that name again.\n",
+                "example": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "hosts_named_by_agent"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Schedule": {
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostRef"
+          },
+          "id": {
+            "example": 55,
+            "type": "integer"
+          },
+          "run_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "scheduled_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserRef"
+              }
+            ],
+            "description": "The member who scheduled it; `null` when that member is no longer in the organisation.",
+            "nullable": true,
+            "type": "object"
+          },
+          "status": {
+            "description": "`pending` until `run_at`, then `finished` (a job was queued) or `skipped` (nothing was left to upgrade). `cancelled` is returned only by `DELETE /schedules/{id}`; the list leaves cancelled schedules out.",
+            "enum": [
+              "pending",
+              "finished",
+              "skipped",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/JobType"
+          },
+          "value": {
+            "example": "openssl",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "host",
+          "type",
+          "value",
+          "run_at",
+          "status",
+          "scheduled_by"
+        ],
+        "type": "object"
+      },
+      "ScheduleList": {
+        "description": "A page of scheduled jobs.",
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Schedule"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Pass as `cursor` to get the next page. `null` on the last page.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "type": "object"
+      },
+      "Severity": {
+        "description": "One of five buckets. Vendor ratings such as `important` and `moderate` are mapped onto them as the web app does.",
+        "enum": [
+          "critical",
+          "high",
+          "medium",
+          "low",
+          "unknown"
+        ],
+        "type": "string"
+      },
+      "SkipReason": {
+        "description": "Why a host or a package got no job. See `POST /jobs`.",
+        "enum": [
+          "held",
+          "already_queued",
+          "already_scheduled",
+          "not_pending",
+          "unsupported_host",
+          "shared_identity",
+          "no_fix"
+        ],
+        "type": "string"
+      },
+      "SkippedPackage": {
+        "properties": {
+          "package": {
+            "example": "libssl3",
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/SkipReason"
+          }
+        },
+        "required": [
+          "package",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "Summary": {
+        "properties": {
+          "generated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "hosts": {
+            "properties": {
+              "not_reporting": {
+                "description": "Hosts that did not.",
+                "example": 2,
+                "type": "integer"
+              },
+              "reboot_required": {
+                "description": "Hosts that need a reboot.",
+                "example": 5,
+                "type": "integer"
+              },
+              "reporting": {
+                "description": "Hosts that checked in within the dead timeout.",
+                "example": 40,
+                "type": "integer"
+              },
+              "total": {
+                "description": "All hosts.",
+                "example": 42,
+                "type": "integer"
+              },
+              "with_security_updates": {
+                "description": "Hosts with at least one pending security update.",
+                "example": 11,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "total",
+              "reporting",
+              "not_reporting",
+              "reboot_required",
+              "with_security_updates"
+            ],
+            "type": "object"
+          },
+          "updates": {
+            "properties": {
+              "pending": {
+                "description": "Updates waiting to be installed across all hosts, security updates included.",
+                "example": 130,
+                "type": "integer"
+              },
+              "pending_security": {
+                "description": "The part of `pending` that are security updates.",
+                "example": 24,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "pending",
+              "pending_security"
+            ],
+            "type": "object"
+          },
+          "vulnerabilities": {
+            "description": "Open vulnerabilities as the web app's vulnerability overview counts them: distinct CVEs, not\nhost and CVE pairs. CVEs you have acknowledged, accepted or snoozed are left out.\n",
+            "properties": {
+              "critical": {
+                "example": 1,
+                "type": "integer"
+              },
+              "high": {
+                "example": 7,
+                "type": "integer"
+              },
+              "known_exploited": {
+                "description": "CVEs listed in the CISA Known Exploited Vulnerabilities catalog.",
+                "example": 1,
+                "type": "integer"
+              },
+              "low": {
+                "example": 12,
+                "type": "integer"
+              },
+              "medium": {
+                "example": 19,
+                "type": "integer"
+              },
+              "unknown": {
+                "description": "CVEs with no severity rating.",
+                "example": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "unknown",
+              "known_exploited"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "hosts",
+          "updates",
+          "vulnerabilities",
+          "generated_at"
+        ],
+        "type": "object"
+      },
+      "UserRef": {
+        "properties": {
+          "email": {
+            "example": "admin@example.com",
+            "type": "string"
+          },
+          "id": {
+            "example": 3,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "email"
+        ],
+        "type": "object"
+      },
+      "Vulnerability": {
+        "properties": {
+          "acknowledged": {
+            "description": "`true` when your organisation has acknowledged, accepted or snoozed this CVE.",
+            "type": "boolean"
+          },
+          "affected_host_count": {
+            "example": 14,
+            "type": "integer"
+          },
+          "cve": {
+            "example": "CVE-2026-1234",
+            "type": "string"
+          },
+          "epss": {
+            "description": "The EPSS probability of exploitation, 0 to 1, or `null` when unknown.",
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "fix_available": {
+            "description": "At least one affected package has a published fixed version.",
+            "type": "boolean"
+          },
+          "known_exploited": {
+            "description": "Listed in the CISA Known Exploited Vulnerabilities catalog.",
+            "type": "boolean"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          }
+        },
+        "required": [
+          "cve",
+          "severity",
+          "known_exploited",
+          "epss",
+          "fix_available",
+          "affected_host_count",
+          "acknowledged"
+        ],
+        "type": "object"
+      },
+      "VulnerabilityDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Vulnerability"
+          },
+          {
+            "properties": {
+              "affected_hosts": {
+                "items": {
+                  "$ref": "#/components/schemas/AffectedHost"
+                },
+                "type": "array"
+              },
+              "description": {
+                "description": "The text the web app shows for the CVE. Empty when there is none.",
+                "type": "string"
+              },
+              "link": {
+                "description": "A reference link; empty when there is none.",
+                "type": "string"
+              },
+              "next_cursor": {
+                "description": "Pass as `cursor` for the next page of `affected_hosts`. `null` on the last page.",
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "description",
+              "link",
+              "affected_hosts",
+              "next_cursor"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "One CVE with a page of the hosts it affects."
+      },
+      "VulnerabilityExportRow": {
+        "description": "One line of the vulnerability export (NDJSON).",
+        "properties": {
+          "acknowledged": {
+            "type": "boolean"
+          },
+          "cve": {
+            "example": "CVE-2026-1234",
+            "type": "string"
+          },
+          "fixed_version": {
+            "nullable": true,
+            "type": "string"
+          },
+          "host_id": {
+            "example": 1412,
+            "type": "integer"
+          },
+          "hostname": {
+            "example": "web-01.example.com",
+            "type": "string"
+          },
+          "installed_version": {
+            "type": "string"
+          },
+          "known_exploited": {
+            "type": "boolean"
+          },
+          "package": {
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          }
+        },
+        "required": [
+          "host_id",
+          "hostname",
+          "cve",
+          "severity",
+          "known_exploited",
+          "package",
+          "installed_version",
+          "fixed_version",
+          "acknowledged"
+        ],
+        "type": "object"
+      },
+      "VulnerabilityList": {
+        "description": "A page of vulnerabilities.",
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Vulnerability"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Pass as `cursor` to get the next page. `null` on the last page.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "bearerFormat": "swt_ API token",
+        "description": "An API token from Settings > API tokens, sent as `Authorization: Bearer swt_...`.\nTokens in the query string are rejected.\n",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "contact": {
+      "name": "SysWard support",
+      "url": "https://sysward.com"
+    },
+    "description": "The SysWard API lets you read your hosts, groups, packages, pending updates, vulnerabilities and\npatch jobs from scripts, pipelines and other tools. It is available on SysWard Cloud and on the SysWard appliance, on every plan.\n\nMost endpoints are a `GET`. Writes need a scope beyond `read`: `patch` for creating patch jobs\n(`POST /jobs`) and cancelling them (`DELETE /jobs/{id}`, `DELETE /schedules/{id}`), and `manage` for\norganising: creating, renaming and deleting groups, moving hosts between groups, holding packages and\nacknowledging vulnerabilities.\n\n## Authentication\n\nCreate a token under **Settings > API tokens** and send it as a bearer token:\n\n```\nAuthorization: Bearer swt_...\n```\n\nA token belongs to one organisation and only ever sees that organisation's data. It is shown\nonce when you create it and cannot be recovered; SysWard stores only a hash of it. Revoke a\ntoken at any time from the same page. A token sent in the query string is rejected with `400`.\n\nA token carries scopes. `read` allows every `GET`; every token has it. `patch` additionally allows\ncreating and cancelling patch jobs and scheduled jobs. `manage` additionally allows the organising\nwrites above. The two are independent: a token with `read` and `manage` can organise but cannot create\npatch jobs, and a token with `read` and `patch` cannot organise. A valid token without the scope an\nendpoint needs gets `403` with `code: insufficient_scope`.\n\nA missing, malformed, unknown, expired or revoked token, and a token of an organisation that\ndoes not have API access yet, all get the same `401` response.\n\n## Conventions\n\n* Field names are `snake_case`. Timestamps are RFC 3339 in UTC.\n* IDs are the integers that appear in the web app's URLs.\n* Lists use cursor pagination: `limit` (default 100, at most 500; larger values are capped) and\n  `cursor`. The response is `{\"data\": [...], \"next_cursor\": \"...\" | null}`. Pass `next_cursor`\n  back as `cursor` until it is `null`. Every list is ordered by a stable key (an `id`, a package\n  name or a CVE id; each endpoint says which), so a list never skips or repeats a row while\n  hosts check in. A cursor works only on the list it came from.\n* An ID that belongs to another organisation and an ID that does not exist return the same `404`.\n* Names, versions and error output that hosts report are not under SysWard's control. They are\n  returned only as JSON string values with control characters removed. Treat them as untrusted\n  input in your own tools.\n* Filters that name another organisation's group or host match nothing and return an empty\n  list, exactly like a group or host that does not exist.\n* Additive changes (new fields, endpoints and optional parameters) are not breaking. Write your\n  client to ignore fields it does not know.\n\n## Errors\n\nEvery error is `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457))\nwith a stable `code`, a human-readable `detail` and the `request_id`. Quote the request ID when\nyou contact support. Send your own `X-Request-Id` (up to 64 letters, digits, `.`, `_` or `-`) to\nhave it echoed back.\n\n## Rate limits\n\n600 requests a minute per token for reads and 60 for writes (every request that is not a `GET`). Every authenticated response carries\n`RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` (seconds until the allowance is\nfull again). A response with status `429` also carries `Retry-After`. Each web server counts on\nits own, so treat the limit as \"at least\" this many. An export counts as one request.\n\n## Writes\n\nA write is made in one transaction: all of it happens or none of it does. Every write is recorded\nin the organisation's audit log with the token that made it.\n\n`POST /jobs` needs an `Idempotency-Key` header (1 to 128 visible ASCII characters, for example a\nUUID) so a retry after a timeout cannot patch twice. The same key with the same request, within 24\nhours, returns the first response unchanged with the header `Idempotency-Replayed: true` and does\nnothing; the same key with a different request is `409` with `code: idempotency_key_reused`. A\nrequest that fails is not remembered, so it can be retried with the same key. Keys belong to the\ntoken that sent them. `POST /jobs?dry_run=true` answers what would be created without creating\nanything and needs no key.\n\nThe organising writes (scope `manage`) need no `Idempotency-Key`: each one sets a state (this group,\nthis host in that group, this package held, this vulnerability acknowledged), so repeating it is\nharmless and answers the same. Where a repeat changes nothing, the answer says `changed: false`, and\nnothing is added to the audit log.\n\n**A host's agent can put it back.** An agent that was started with `-group NAME` puts its host in the\ngroup called NAME (creating that group if it is missing) every time it checks in. A move, rename or\ndelete of groups made here is therefore undone at the next check-in for such hosts, and `PATCH` and\n`DELETE` on a group say which hosts are affected. `PUT /hosts/{id}/group` tells you when it will be\nundone.\n\nRequest bodies are JSON, at most 64 KiB, and a field the API does not know is an error.\n",
+    "title": "SysWard API",
+    "version": "2.0.0"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/compliance": {
+      "get": {
+        "description": "What the web app's Compliance page shows, calculated by the same code: how much of the fleet has\nusable CVE data (**coverage**), which CVEs from CISA's Known Exploited Vulnerabilities catalog are\nopen and how they stand against CISA's due dates (**known_exploited**), and how long critical and\nhigh findings stay open and how many were fixed in the period (**remediation**).\n\nThe period is `from` to `to`, both inclusive, as `YYYY-MM-DD` dates in UTC. With neither it is the\nlast 90 days up to today; with only `to` it is the 90 days before it. A period can be at most 400\ndays. `period.to` in the answer is the last day inside the period.\n\nEvery list carries at most 50 entries and has a `*_total` next to it. `oldest_open_total` and\n`findings_total` are the numbers of entries the report itself holds (at most 200 and 1,000);\n`recently_resolved_total` is every finding resolved in the period.\n\nThe numbers are the app's, so they count what the app counts: known-exploited and open-finding\nnumbers include findings of hosts removed from SysWard until the daily clean-up deletes them, and\nthe coverage section counts live hosts only. The app holds no CVSS score and neither does this\nresource.\n\nHost names, package names and versions are reported by the hosts and are untrusted. They are\nreturned only as JSON string values with control characters removed.\n\nThe report is expensive to calculate. An organization can have one report running at a time,\nwhichever of its tokens asks (a second is `429` with `code: report_in_progress` and\n`Retry-After: 5`), and can start 6 a minute (the 7th is `429` with `code: rate_limited` and\n`Retry-After`). The MCP tool `patch_compliance` shares both limits with this endpoint.\n",
+        "operationId": "getCompliance",
+        "parameters": [
+          {
+            "description": "First day of the period, `YYYY-MM-DD`.",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "example": "2026-09-07",
+              "maxLength": 32,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day of the period, `YYYY-MM-DD`.",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "example": "2026-12-05",
+              "maxLength": 32,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "coverage": {
+                    "by_state": {
+                      "covered": 40,
+                      "unsupported_os": 2
+                    },
+                    "covered": 40,
+                    "hosts": 42,
+                    "hosts_without_coverage": [
+                      {
+                        "group": "Legacy",
+                        "hostname": "old-box",
+                        "id": 1500,
+                        "last_report_at": "2026-12-05T09:58:00Z",
+                        "last_scan_at": null,
+                        "open_critical_high": 0,
+                        "os_name": "centos",
+                        "os_version": "6",
+                        "state": "unsupported_os"
+                      }
+                    ],
+                    "hosts_without_coverage_total": 2,
+                    "not_covered": 2,
+                    "unchecked": 0
+                  },
+                  "generated_at": "2026-12-05T10:00:00Z",
+                  "known_exploited": {
+                    "due_soon": 1,
+                    "findings": [
+                      {
+                        "cve": "CVE-2026-1234",
+                        "date_added": "2026-11-18",
+                        "days_until_due": 4,
+                        "decision": "",
+                        "due_date": "2026-12-09",
+                        "first_seen": "2026-11-20T04:00:00Z",
+                        "fix_available": true,
+                        "hosts": 3,
+                        "package": "openssl",
+                        "package_count": 1,
+                        "ransomware": false,
+                        "severity": "critical",
+                        "state": "due_soon"
+                      }
+                    ],
+                    "findings_total": 1,
+                    "handled": 0,
+                    "intel_available": true,
+                    "open": 1,
+                    "overdue": 0
+                  },
+                  "period": {
+                    "from": "2026-09-07",
+                    "to": "2026-12-05"
+                  },
+                  "remediation": {
+                    "fixed": 28,
+                    "fixed_critical_high": 12,
+                    "median_days": 6.5,
+                    "oldest_open": [
+                      {
+                        "age_days": 15,
+                        "cve": "CVE-2026-1234",
+                        "decision": "",
+                        "first_seen": "2026-11-20T04:00:00Z",
+                        "fix_available": true,
+                        "hosts": 3,
+                        "known_exploited": true,
+                        "over_target": false,
+                        "package": "openssl",
+                        "severity": "critical"
+                      }
+                    ],
+                    "oldest_open_total": 1,
+                    "open_findings": 9,
+                    "open_over_target": 2,
+                    "recently_resolved": [
+                      {
+                        "cve": "CVE-2026-0042",
+                        "days": 3,
+                        "first_seen": "2026-11-01T04:00:00Z",
+                        "hostname": "web-01.example.com",
+                        "installed_version": "8.5.0-2",
+                        "known_exploited": false,
+                        "package": "curl",
+                        "reason": "updated",
+                        "resolved_at": "2026-11-04T04:00:00Z",
+                        "resolved_version": "8.5.0-3",
+                        "severity": "high"
+                      }
+                    ],
+                    "recently_resolved_total": 31,
+                    "reclassified": 2,
+                    "recording_since": "2026-10-01",
+                    "resolved": 31,
+                    "target_days": 30,
+                    "unknown": 1,
+                    "within_target": 11
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Compliance"
+                }
+              }
+            },
+            "description": "The compliance evidence."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Get patch compliance evidence",
+        "tags": [
+          "Compliance"
+        ]
+      }
+    },
+    "/export/hosts": {
+      "get": {
+        "description": "Every host of the organisation, streamed in ascending `id` order. There is no row cap and the export\ncounts as one request toward the rate limit.\n\n**Formats.** `application/x-ndjson` is the default: one `Host` object per line (the same fields as\n`GET /hosts`), then a last line `{\"_end\": true, \"count\": N}`. Send `Accept: text/csv` for CSV: a header\nrow, then one row per host with the columns `id, hostname, display_name, os_name, os_version, group_id,\ngroup_name, pending_updates, pending_security_updates, reboot_required, status, last_report_at,\nagent_version, cpu_count, memory, shares_identifier, created_at`; `group_id` and `group_name` are empty\nfor a host with no group. CSV text that begins with `=`, `+`, `-`, `@`, a tab or a carriage return is\nprefixed with a single quote so a spreadsheet does not read it as a formula.\n\n**Knowing the export is complete.** The rows are read in batches. If something fails after the first\nbytes are sent, the status code can no longer change, so the server logs the error and aborts the\nconnection: your HTTP client reports a failed or incomplete transfer, and an NDJSON stream has no `_end`\nline. Treat an export as complete only when the transfer finished without a transport error and, for\nNDJSON, the last line is `_end` with a `count` equal to the lines before it. To verify a CSV export\nindependently, compare the number of rows with `hosts.total` from `GET /summary`, or use NDJSON.\nHosts that register or are removed while an export runs may or may not be included; none is repeated.\n\n**Limits on exports.** An organisation may have one export running at a time, across all of its tokens: a second `GET` to either export\nwhile one is running is `429` with `code: export_in_progress` and `Retry-After: 5`. The slot is freed when\nthe stream ends for any reason. An organisation may start 6 exports a minute, shared by its tokens (on top of the normal read count); the\n7th is `429` with `code: rate_limited` and `Retry-After`. An export is cut off after 10 minutes, and each\nbatch must be accepted by the client within 30 seconds, so a client that stops reading loses its export.\nA cut-off export is aborted like any other failure after the first bytes (see below).\n",
+        "operationId": "exportHosts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/x-ndjson": {
+                "example": "{\"id\":1412,\"hostname\":\"web-01.example.com\",\"display_name\":\"web-01\",\"os_name\":\"ubuntu\",\"os_version\":\"24.04\",\"group\":{\"id\":7,\"name\":\"Production\"},\"pending_updates\":6,\"pending_security_updates\":2,\"reboot_required\":false,\"status\":\"reporting\",\"last_report_at\":\"2026-12-04T15:00:12Z\",\"agent_version\":\"1087\",\"cpu_count\":4,\"memory\":8143512,\"shares_identifier\":false,\"created_at\":\"2026-03-18T09:30:00Z\"}\n{\"_end\":true,\"count\":1}\n",
+                "schema": {
+                  "description": "One JSON object per line, then a final `{\"_end\": true, \"count\": N}` line.",
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "example": "id,hostname,display_name,os_name,os_version,group_id,group_name,pending_updates,pending_security_updates,reboot_required,status,last_report_at,agent_version,cpu_count,memory,shares_identifier,created_at\n1412,web-01.example.com,web-01,ubuntu,24.04,7,Production,6,2,false,reporting,2026-12-04T15:00:12Z,1087,4,8143512,false,2026-03-18T09:30:00Z\n",
+                "schema": {
+                  "description": "A header row, then one row per item, in a fixed column order. Values are quoted as RFC 4180 requires.",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The whole set as a stream. The media type follows the `Accept` header."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Export all hosts",
+        "tags": [
+          "Export"
+        ]
+      }
+    },
+    "/export/vulnerabilities": {
+      "get": {
+        "description": "Every (host, CVE, package) finding of the organisation, streamed in ascending host `id`, then finding order. Findings you have acknowledged,\naccepted as a risk or snoozed are included with `acknowledged` set to `true`; the web app hides them\nfrom its open view. There is no row cap and the export counts as one request toward the rate limit.\n\n**Formats.** `application/x-ndjson` is the default: one object per line with `host_id, hostname, cve,\nseverity, known_exploited, package, installed_version, fixed_version, acknowledged`, then a last line\n`{\"_end\": true, \"count\": N}`. Send `Accept: text/csv` for CSV with those columns in that order, after a\nheader row; `fixed_version` is empty when no fix is published. CSV text that begins with `=`, `+`, `-`,\n`@`, a tab or a carriage return is prefixed with a single quote.\n\nCompleteness works as for `GET /export/hosts`: a failure after the stream started aborts the connection,\nand an NDJSON stream is complete only when its last line is `_end` with a matching `count`.\n\n**Limits on exports.** An organisation may have one export running at a time, across all of its tokens: a second `GET` to either export\nwhile one is running is `429` with `code: export_in_progress` and `Retry-After: 5`. The slot is freed when\nthe stream ends for any reason. An organisation may start 6 exports a minute, shared by its tokens (on top of the normal read count); the\n7th is `429` with `code: rate_limited` and `Retry-After`. An export is cut off after 10 minutes, and each\nbatch must be accepted by the client within 30 seconds, so a client that stops reading loses its export.\nA cut-off export is aborted like any other failure after the first bytes (see below).\n",
+        "operationId": "exportVulnerabilities",
+        "responses": {
+          "200": {
+            "content": {
+              "application/x-ndjson": {
+                "example": "{\"host_id\":1412,\"hostname\":\"web-01.example.com\",\"cve\":\"CVE-2026-1234\",\"severity\":\"high\",\"known_exploited\":false,\"package\":\"openssl\",\"installed_version\":\"3.0.13-0ubuntu3.2\",\"fixed_version\":\"3.0.13-0ubuntu3.4\",\"acknowledged\":false}\n{\"_end\":true,\"count\":1}\n",
+                "schema": {
+                  "description": "One JSON object per line, then a final `{\"_end\": true, \"count\": N}` line.",
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "example": "host_id,hostname,cve,severity,known_exploited,package,installed_version,fixed_version,acknowledged\n1412,web-01.example.com,CVE-2026-1234,high,false,openssl,3.0.13-0ubuntu3.2,3.0.13-0ubuntu3.4,false\n",
+                "schema": {
+                  "description": "A header row, then one row per item, in a fixed column order. Values are quoted as RFC 4180 requires.",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The whole set as a stream. The media type follows the `Accept` header."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Export all vulnerabilities",
+        "tags": [
+          "Export"
+        ]
+      }
+    },
+    "/groups": {
+      "get": {
+        "description": "Groups of the organisation in ascending `id` order.",
+        "operationId": "listGroups",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "created_at": "2026-03-18T09:30:00Z",
+                      "host_count": 18,
+                      "id": 7,
+                      "name": "Production"
+                    },
+                    {
+                      "created_at": "2026-04-02T13:10:00Z",
+                      "host_count": 6,
+                      "id": 9,
+                      "name": "Staging"
+                    }
+                  ],
+                  "next_cursor": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/GroupList"
+                }
+              }
+            },
+            "description": "A page of groups."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "List groups",
+        "tags": [
+          "Groups"
+        ]
+      },
+      "post": {
+        "description": "Creates a group. Needs the `manage` scope. The name is trimmed and must be 1 to 100 characters\nwith no control or invisible formatting characters. Group names are unique within an organisation, ignoring case and\nsurrounding spaces: a name that is taken is `409` with `code: conflict` and the existing group's\nid in `group_id`, so a client that lost the first reply can find the group it made. An organisation\ncan have at most 2,000 groups through the API (`422`, `code: too_many_groups`).\n\nAn agent started with `-group NAME` creates the group called NAME by itself when it checks in.\n",
+        "operationId": "createGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "Production"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/GroupNameRequest"
+              }
+            }
+          },
+          "description": "JSON, at most 64 KiB. A field not listed here is rejected.",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "created_at": "2026-12-06T09:30:00Z",
+                  "host_count": 0,
+                  "id": 7,
+                  "name": "Production"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            },
+            "description": "The group that was created."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "summary": "Create a group",
+        "tags": [
+          "Groups"
+        ]
+      }
+    },
+    "/groups/{id}": {
+      "delete": {
+        "description": "Deletes a group that has no hosts. Needs the `manage` scope. A group that still has hosts is `409` with\n`code: group_not_empty` and the number of hosts in `host_count`: move them out first with\n`PUT /hosts/{id}/group`. Hosts that were deleted from SysWard but still point at the group are cleared\nin the same step. An id that does not exist or belongs to another organisation is `404`.\n\n**A host's agent can bring the group back.** An agent started with `-group NAME` creates the group\ncalled NAME again at its next check-in. Hosts that have reported the group's name are listed by\n`GET /hosts` filtered to the group before you delete it, and by the `hosts_named_by_agent` count that\n`PATCH` returns.\n",
+        "operationId": "deleteGroup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/GroupID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The group was deleted."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "summary": "Delete a group",
+        "tags": [
+          "Groups"
+        ]
+      },
+      "get": {
+        "operationId": "getGroup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/GroupID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "created_at": "2026-03-18T09:30:00Z",
+                  "host_count": 18,
+                  "id": 7,
+                  "name": "Production"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            },
+            "description": "The group."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Get a group",
+        "tags": [
+          "Groups"
+        ]
+      },
+      "patch": {
+        "description": "Renames a group. Needs the `manage` scope. The name follows the rules of `POST /groups`. A name\nanother group has is `409` with that group's id in `group_id`; renaming a group to its own name,\nin any case, succeeds.\n\n**A host's agent can undo this.** An agent started with `-group NAME` puts its host in the group\ncalled NAME, creating it if it is missing, at every check-in. After a rename, hosts whose agent still\nreports the old name make a new group with that name at their next check-in and move into it.\n`hosts_named_by_agent` is how many hosts of your organisation have reported the old name; restart\ntheir agents with the new name (or without `-group`) to stop it.\n",
+        "operationId": "renameGroup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/GroupID"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "Production EU"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/GroupNameRequest"
+              }
+            }
+          },
+          "description": "JSON, at most 64 KiB. A field not listed here is rejected.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "created_at": "2026-03-18T09:30:00Z",
+                  "host_count": 18,
+                  "hosts_named_by_agent": 0,
+                  "id": 7,
+                  "name": "Production EU"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RenamedGroup"
+                }
+              }
+            },
+            "description": "The group with its new name."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "summary": "Rename a group",
+        "tags": [
+          "Groups"
+        ]
+      }
+    },
+    "/hosts": {
+      "get": {
+        "description": "Hosts of the organisation in ascending `id` order, filtered by any combination of the\nparameters. Filters combine with AND.\n",
+        "operationId": "listHosts",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "description": "Only hosts in this group.",
+            "in": "query",
+            "name": "group_id",
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only hosts whose operating system name equals this, ignoring case (for example `ubuntu`).",
+            "in": "query",
+            "name": "os_name",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only hosts running exactly this operating system version.",
+            "in": "query",
+            "name": "os_version",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only hosts that are reporting, or only hosts that are not.",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "reporting",
+                "not_reporting"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only hosts that need (`true`) or do not need (`false`) a reboot.",
+            "in": "query",
+            "name": "reboot_required",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Only hosts that have (`true`) or have no (`false`) pending security updates.",
+            "in": "query",
+            "name": "has_security_updates",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Case-insensitive substring of the hostname or custom hostname. `%` and `_` match themselves.",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "agent_version": "1087",
+                      "cpu_count": 4,
+                      "created_at": "2026-03-18T09:30:00Z",
+                      "display_name": "web-01",
+                      "group": {
+                        "id": 7,
+                        "name": "Production"
+                      },
+                      "hostname": "web-01.example.com",
+                      "id": 1412,
+                      "last_report_at": "2026-12-04T15:00:12Z",
+                      "memory": 8143512,
+                      "os_name": "ubuntu",
+                      "os_version": "24.04",
+                      "pending_security_updates": 2,
+                      "pending_updates": 6,
+                      "reboot_required": false,
+                      "shares_identifier": false,
+                      "status": "reporting"
+                    }
+                  ],
+                  "next_cursor": "Zzs..."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/HostList"
+                }
+              }
+            },
+            "description": "A page of hosts."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "List hosts",
+        "tags": [
+          "Hosts"
+        ]
+      }
+    },
+    "/hosts/{id}": {
+      "get": {
+        "operationId": "getHost",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "agent_version": "1087",
+                  "cpu_count": 4,
+                  "created_at": "2026-03-18T09:30:00Z",
+                  "display_name": "web-01",
+                  "group": {
+                    "id": 7,
+                    "name": "Production"
+                  },
+                  "hostname": "web-01.example.com",
+                  "id": 1412,
+                  "last_report_at": "2026-12-04T15:00:12Z",
+                  "memory": 8143512,
+                  "os_name": "ubuntu",
+                  "os_version": "24.04",
+                  "pending_security_updates": 2,
+                  "pending_updates": 6,
+                  "reboot_required": false,
+                  "shares_identifier": false,
+                  "status": "reporting"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Host"
+                }
+              }
+            },
+            "description": "The host."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Get a host",
+        "tags": [
+          "Hosts"
+        ]
+      }
+    },
+    "/hosts/{id}/group": {
+      "put": {
+        "description": "Puts the host in the group `group_id`, or in no group when it is `null`. Needs the `manage` scope.\nSetting the group a host is already in is a success with `changed: false`; nothing is written.\nA host or group that does not exist or belongs to another organisation is `404`, the same answer for\neach and for every combination, so the answer never says which of the two was wrong.\n\nMoving a host does not make it check in: the host's last report time stays as it was.\n\n**A host's agent can undo this.** An agent started with `-group NAME` puts its host back in the group\ncalled NAME, creating it if it is missing, every time it checks in. `agent_group` is the name the\nagent last reported (`null` if it reported none, or has not checked in since SysWard began recording\nit). The agent's name wins at every check-in, not only when it changes. `reverts_at_next_check_in` is `true`\nwhen `agent_group` is set, the host does not share its identity with another machine (such a host's\ncheck-ins change nothing), and the group that name resolves to is not the one you moved the host to\n(the lowest-id group whose name is exactly that; if there is none, one is created) or you moved it to no\ngroup: the move is undone the next time the host checks in unless you change the agent's `-group`\nsetting on the host.\n",
+        "operationId": "moveHost",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostID"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "group": {
+                  "summary": "Move to group 7",
+                  "value": {
+                    "group_id": 7
+                  }
+                },
+                "none": {
+                  "summary": "Take the host out of its group",
+                  "value": {
+                    "group_id": null
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/MoveHostRequest"
+              }
+            }
+          },
+          "description": "JSON, at most 64 KiB. `group_id` is required; a field not listed here is rejected.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "agent_group": null,
+                  "changed": true,
+                  "group_id": 7,
+                  "group_name": "Production",
+                  "host_id": 1412,
+                  "reverts_at_next_check_in": false
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/HostMove"
+                }
+              }
+            },
+            "description": "Where the host is now."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "summary": "Move a host to a group",
+        "tags": [
+          "Hosts"
+        ]
+      }
+    },
+    "/hosts/{id}/holds": {
+      "post": {
+        "description": "Holds a package on the host so its package manager does not upgrade it. Needs the `manage` scope.\nThe package must be one of the host's installed packages (`422`, `code: package_not_installed`). A host\nwhose operating system has no package holds (macOS, OpenBSD) is `422`, `code: unsupported_host`. A\npackage that is already held is a success with `changed: false`: no job is queued and nothing is\nrecorded. An unknown host or one of another organisation is `404`.\n\nA change queues one `hold_package` job for the host's agent, which carries it out at its next check-in;\n`job_id` is that job (see `GET /jobs/{id}`). A held package is skipped by `POST /jobs` with the reason\n`held`. The change is recorded in the host's history and in the audit log, under the member who created\nthe token. The package name is 1 to 255 characters: letters, digits and `+ . _ : @ ~ -`, starting with a\nletter, digit or underscore. The words `add`, `clear`, `delete`, `exclude`, `list` and `status` are refused\n(`400`): a package manager would read them as commands. A name of only digits cannot be released on a SUSE\nhost (`400`): zypper would read it as a lock number.\n\nThe queued job cannot be cancelled (`DELETE /jobs/{id}` answers `409 job_not_cancellable`): the agent\nmay already have run it. To undo a hold, release it. The held list is SysWard's record of what was\nasked; the agent's result does not change it.\n",
+        "operationId": "holdPackage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostID"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "package": "nginx"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/PackageNameRequest"
+              }
+            }
+          },
+          "description": "JSON, at most 64 KiB. A field not listed here is rejected.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "changed": true,
+                  "held": true,
+                  "host_id": 1412,
+                  "job_id": 9002,
+                  "package": "nginx"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PackageHold"
+                }
+              }
+            },
+            "description": "Where the package's hold stands now."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "summary": "Hold a package",
+        "tags": [
+          "Hosts"
+        ]
+      }
+    },
+    "/hosts/{id}/holds/release": {
+      "post": {
+        "description": "Releases a held package on the host so its package manager may upgrade it again. Needs the `manage`\nscope. A package that is not held is a success with `changed: false`: no job is queued and nothing is\nrecorded; a name that is in neither list is not added to one. A host whose operating system has no\npackage holds is `422`, `code: unsupported_host`. An unknown host or one of another organisation is\n`404`.\n\nA change queues one `unhold_package` job for the host's agent, which carries it out at its next check-in;\n`job_id` is that job. It cannot be cancelled (`DELETE /jobs/{id}` answers `409 job_not_cancellable`): to\nundo a release, hold the package again.\n",
+        "operationId": "releasePackage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostID"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "package": "nginx"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/PackageNameRequest"
+              }
+            }
+          },
+          "description": "JSON, at most 64 KiB. A field not listed here is rejected.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "changed": true,
+                  "held": false,
+                  "host_id": 1412,
+                  "job_id": 9003,
+                  "package": "nginx"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PackageHold"
+                }
+              }
+            },
+            "description": "Where the package's hold stands now."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "summary": "Release a held package",
+        "tags": [
+          "Hosts"
+        ]
+      }
+    },
+    "/hosts/{id}/jobs": {
+      "get": {
+        "description": "Jobs of one host, in ascending `id` order, with the same fields and filters as `GET /jobs`.\n",
+        "operationId": "listHostJobs",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostID"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/JobStatusFilter"
+          },
+          {
+            "$ref": "#/components/parameters/JobTypeFilter"
+          },
+          {
+            "$ref": "#/components/parameters/CreatedAfterFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "created_at": "2026-12-05T09:00:00Z",
+                      "error_message": null,
+                      "error_truncated": false,
+                      "finished_at": null,
+                      "host": {
+                        "display_name": "web-01",
+                        "hostname": "web-01.example.com",
+                        "id": 1412
+                      },
+                      "id": 9001,
+                      "status": "pending",
+                      "type": "upgrade_package",
+                      "updated_at": "2026-12-05T09:00:00Z",
+                      "value": "openssl"
+                    }
+                  ],
+                  "next_cursor": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/JobList"
+                }
+              }
+            },
+            "description": "A page of jobs."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "List the jobs of a host",
+        "tags": [
+          "Hosts"
+        ]
+      }
+    },
+    "/hosts/{id}/packages": {
+      "get": {
+        "description": "Installed packages of one host, ordered by `name`, then `arch`, then `version`.\n\nThe rows are the package inventory the host's agent reports: name, architecture and version. A host\nwhose agent has not reported an inventory yet is listed by package name only, from the installed\nand held package names the web app shows; `version` is `null` for those rows. `held` is `true` for\npackages the host is not allowed to upgrade.\n\nEntries whose package name is longer than 512 bytes, version longer than 256 bytes or architecture longer\nthan 64 bytes are not listed, so a cursor never carries a key the next request would refuse.\n",
+        "operationId": "listHostPackages",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostID"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/KeyCursor"
+          },
+          {
+            "description": "Only held packages (`true`) or only packages that are not held (`false`).",
+            "in": "query",
+            "name": "held",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Case-insensitive substring of the package name. `%` and `_` match themselves.",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "arch": "amd64",
+                      "held": false,
+                      "name": "openssl",
+                      "version": "3.0.13-0ubuntu3.4"
+                    },
+                    {
+                      "arch": "amd64",
+                      "held": true,
+                      "name": "nginx",
+                      "version": "1.24.0-2ubuntu7"
+                    }
+                  ],
+                  "next_cursor": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/HostPackageList"
+                }
+              }
+            },
+            "description": "A page of packages."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "List the packages installed on a host",
+        "tags": [
+          "Hosts"
+        ]
+      }
+    },
+    "/hosts/{id}/updates": {
+      "get": {
+        "description": "Updates waiting to be installed on one host, ordered by package name. These are the rows the web\napp shows as the host's pending updates; a package already queued for an upgrade is not listed.\n\nEntries whose package name is longer than 512 bytes are not listed, so a cursor never carries a key the next request would refuse.\n",
+        "operationId": "listHostUpdates",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostID"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/KeyCursor"
+          },
+          {
+            "$ref": "#/components/parameters/SecurityFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "candidate_version": "3.0.13-0ubuntu3.4",
+                      "installed_version": "3.0.13-0ubuntu3.2",
+                      "name": "openssl",
+                      "security": true
+                    }
+                  ],
+                  "next_cursor": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/HostUpdateList"
+                }
+              }
+            },
+            "description": "A page of pending updates."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "List the pending updates of a host",
+        "tags": [
+          "Hosts"
+        ]
+      }
+    },
+    "/hosts/{id}/vulnerabilities": {
+      "get": {
+        "description": "CVEs found on one host, one row per CVE and package, in the order they were recorded. By\ndefault only open CVEs are listed, as in the web app's vulnerability views; pass `acknowledged=true`\nfor the ones your organisation has acknowledged, accepted as a risk or snoozed. `fixed_version` is\n`null` when no fix has been published.\n",
+        "operationId": "listHostVulnerabilities",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostID"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/SeverityFilter"
+          },
+          {
+            "$ref": "#/components/parameters/KnownExploitedFilter"
+          },
+          {
+            "$ref": "#/components/parameters/FixAvailableFilter"
+          },
+          {
+            "$ref": "#/components/parameters/AcknowledgedFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "acknowledged": false,
+                      "cve": "CVE-2026-1234",
+                      "fixed_version": "3.0.13-0ubuntu3.4",
+                      "installed_version": "3.0.13-0ubuntu3.2",
+                      "known_exploited": false,
+                      "package": "openssl",
+                      "severity": "high"
+                    }
+                  ],
+                  "next_cursor": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/HostVulnerabilityList"
+                }
+              }
+            },
+            "description": "A page of vulnerabilities."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "List the vulnerabilities of a host",
+        "tags": [
+          "Hosts"
+        ]
+      }
+    },
+    "/jobs": {
+      "get": {
+        "description": "Jobs of the organisation's hosts in ascending `id` order: the jobs still waiting for a host's agent\nand the jobs that have finished. A job is in exactly one of the two at any moment, so it is listed\nonce. Finished jobs are kept for 90 days, then they are gone and their `id` is a `404`.\n\n## Types\n\n| `type` | Internal job | `value` |\n|---|---|---|\n| `upgrade_package` | `upgrade-package` | the package to upgrade |\n| `hold_package` | `hold-package` | the package to hold |\n| `unhold_package` | `unhold-package` | the package to release |\n| `other` | anything else | the raw value |\n\n## Statuses\n\n| `status` | Meaning |\n|---|---|\n| `pending` | Queued, or running on the host. A queued and a running job look the same. |\n| `completed` | The host's agent reported success. |\n| `failed` | The host's agent reported failure; `error_message` holds what it said. |\n| `cancelled` | The job was cancelled before the host reported on it. |\n\n`finished_at` is `null` for a `pending` job and the time the job ended for every other status.\n`error_message` is the output the host reported for a `failed` job (`null` otherwise), with control\ncharacters other than newlines and tabs removed, cut at 4,000 characters. `error_truncated` is `true`\nwhen it was cut. `host_id` of a host in another organisation matches nothing. `created_after` compares\nwith the time the job was created.\n",
+        "operationId": "listJobs",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/JobStatusFilter"
+          },
+          {
+            "$ref": "#/components/parameters/JobTypeFilter"
+          },
+          {
+            "$ref": "#/components/parameters/CreatedAfterFilter"
+          },
+          {
+            "description": "Only jobs of this host.",
+            "in": "query",
+            "name": "host_id",
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "created_at": "2026-12-05T09:00:00Z",
+                      "error_message": "E: Unable to locate package openssl",
+                      "error_truncated": false,
+                      "finished_at": "2026-12-05T09:02:00Z",
+                      "host": {
+                        "display_name": "web-01",
+                        "hostname": "web-01.example.com",
+                        "id": 1412
+                      },
+                      "id": 9001,
+                      "status": "failed",
+                      "type": "upgrade_package",
+                      "updated_at": "2026-12-05T09:02:00Z",
+                      "value": "openssl"
+                    }
+                  ],
+                  "next_cursor": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/JobList"
+                }
+              }
+            },
+            "description": "A page of jobs."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "List jobs",
+        "tags": [
+          "Jobs"
+        ]
+      },
+      "post": {
+        "description": "Creates patch jobs for the hosts you name or for every host of a group, or, with `run_at`, schedules\nthem for later. Needs the `patch` scope and an `Idempotency-Key` header (see **Writes**).\n\n## What a request does\n\n| `type` | Upgrades |\n|---|---|\n| `upgrade_all` | Every pending update on each host, except held packages and ones already queued. |\n| `upgrade_packages` | The packages in `packages` (1 to 100 names), where each is a pending update. |\n| `fix_vulnerability` | What fixes `cve` on each host, resolved by the same logic as the web app's \"fix this CVE\" action. |\n\nTargets are `hosts` (1 to 500 host ids, no repeats) or `group_id`, never both and never neither.\nEvery host id is checked against your organisation in the transaction that creates the jobs. One\nid that is unknown or belongs to another organisation fails the whole request with `404` and\ncreates nothing, and so does a `group_id` that is unknown or another organisation's. A group is\nlimited to 500 hosts (`422`, `code: too_many_hosts`).\n\nOne job upgrades one package on one host, so a request fans out. More than 5,000 jobs in one request\nis `422` with `code: too_many_jobs` and nothing is created.\n\nWith `run_at` (RFC 3339, in the future, at most 366 days ahead) the request creates scheduled jobs,\nlisted under `schedules`, instead of jobs. They are the same one-off schedules the web app creates;\nthey queue their jobs when the time comes, as `GET /schedules` shows.\n\n## The answer\n\nThe answer is `200` with one entry in `results` per target host, in the order you sent them (by\n`id` for a group). It lists the `jobs` (or `schedules`) created and, in `skipped`, every package that\ngot none, with a reason. When a whole host was refused, `reason` says why and `skipped` is empty.\nA request where every host is refused is still `200` with no jobs: you asked a valid question and\ngot a complete answer.\n\n| `reason` | Meaning |\n|---|---|\n| `held` | The package is held on the host. Held packages are never upgraded. |\n| `already_queued` | An upgrade job for this package is already waiting on the host. |\n| `already_scheduled` | With `run_at`: this package already has a pending schedule on the host, whatever its time. Cancel it first to change it. |\n| `not_pending` | A package you named has no pending update on the host. |\n| `unsupported_host` | The host cannot take package upgrades through this API (macOS hosts are updated from the web app). |\n| `shared_identity` | Several machines report as this host, so a job for it would run on all of them. Fix the duplicate host identifier first. |\n| `no_fix` | For `fix_vulnerability`: nothing the host can upgrade fixes the CVE (the host is not affected, or no update is pending for the package). |\n\n`skipped` lists at most 25 packages per host; `skipped_total` counts them all.\n\nWith `?dry_run=true` the answer has the same shape and `dry_run: true`, and nothing is written: no jobs,\nno schedules, no change to any package, no audit record and no idempotency record. The entries it lists\nhave no `id` yet (`null`). It needs no `Idempotency-Key`.\n",
+        "operationId": "createJob",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "cve": {
+                  "summary": "Fix a CVE across a group",
+                  "value": {
+                    "cve": "CVE-2026-1234",
+                    "group_id": 7,
+                    "type": "fix_vulnerability"
+                  }
+                },
+                "packages": {
+                  "summary": "Upgrade two packages on two hosts, tonight",
+                  "value": {
+                    "hosts": [
+                      1412,
+                      1413
+                    ],
+                    "packages": [
+                      "openssl",
+                      "libssl3"
+                    ],
+                    "run_at": "2026-12-06T02:00:00Z",
+                    "type": "upgrade_packages"
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobsRequest"
+              }
+            }
+          },
+          "description": "JSON, at most 64 KiB. A field not listed here is rejected.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "dry_run": false,
+                  "results": [
+                    {
+                      "host": {
+                        "display_name": "web-01",
+                        "hostname": "web-01.example.com",
+                        "id": 1412
+                      },
+                      "jobs": [
+                        {
+                          "created_at": "2026-12-05T09:00:00Z",
+                          "error_message": null,
+                          "error_truncated": false,
+                          "finished_at": null,
+                          "host": {
+                            "display_name": "web-01",
+                            "hostname": "web-01.example.com",
+                            "id": 1412
+                          },
+                          "id": 9001,
+                          "status": "pending",
+                          "type": "upgrade_package",
+                          "updated_at": "2026-12-05T09:00:00Z",
+                          "value": "openssl"
+                        }
+                      ],
+                      "reason": null,
+                      "schedules": [],
+                      "skipped": [
+                        {
+                          "package": "libssl3",
+                          "reason": "held"
+                        }
+                      ],
+                      "skipped_total": 1
+                    },
+                    {
+                      "host": {
+                        "display_name": "web-02",
+                        "hostname": "web-02.example.com",
+                        "id": 1413
+                      },
+                      "jobs": [],
+                      "reason": "shared_identity",
+                      "schedules": [],
+                      "skipped": [],
+                      "skipped_total": 0
+                    }
+                  ],
+                  "run_at": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/CreateJobsResponse"
+                }
+              }
+            },
+            "description": "One result per target host. Also the answer to a replayed request, which carries the header\n`Idempotency-Replayed: true` and is byte for byte the first response.\n",
+            "headers": {
+              "Idempotency-Replayed": {
+                "description": "`true` when this is the stored response of an earlier request with the same `Idempotency-Key`.",
+                "schema": {
+                  "enum": [
+                    "true"
+                  ],
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "summary": "Create patch jobs",
+        "tags": [
+          "Jobs"
+        ]
+      }
+    },
+    "/jobs/{id}": {
+      "delete": {
+        "description": "Cancels a job that is still waiting in a host's queue and answers with the job as it now reads\n(`status: cancelled`). Needs the `patch` scope. The package of an upgrade job goes back to plain pending.\nA queued `hold_package` or `unhold_package` job (made by `POST /hosts/{id}/holds` and `/holds/release`)\nis `409` with `code: job_not_cancellable` and nothing changes: the agent may already have run it, so\nthe server cannot know what the host did. Release the hold, or hold the package again, instead.\n\n**A cancel cannot recall a job a host has already picked up.** A host fetches its jobs when its agent\nchecks in; a job it has fetched may still run, and its report then finds no job. Cancel jobs you are\nnot sure have started, and check the host if it matters.\n\nCancelling a job that is already `cancelled` is not an error: the answer is the same job. A job that\nis `completed` or `failed` is `409` with `code: job_already_finished`. An id that does not exist,\nbelongs to another organisation or has been pruned is `404`, the same answer for each.\n",
+        "operationId": "cancelJob",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JobID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "created_at": "2026-12-05T09:00:00Z",
+                  "error_message": null,
+                  "error_truncated": false,
+                  "finished_at": "2026-12-05T09:05:00Z",
+                  "host": {
+                    "display_name": "web-01",
+                    "hostname": "web-01.example.com",
+                    "id": 1412
+                  },
+                  "id": 9001,
+                  "status": "cancelled",
+                  "type": "upgrade_package",
+                  "updated_at": "2026-12-05T09:05:00Z",
+                  "value": "openssl"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "The job, now cancelled."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "summary": "Cancel a job",
+        "tags": [
+          "Jobs"
+        ]
+      },
+      "get": {
+        "description": "One job, with the fields described under `GET /jobs`.\n",
+        "operationId": "getJob",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JobID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "created_at": "2026-12-05T09:00:00Z",
+                  "error_message": null,
+                  "error_truncated": false,
+                  "finished_at": null,
+                  "host": {
+                    "display_name": "web-01",
+                    "hostname": "web-01.example.com",
+                    "id": 1412
+                  },
+                  "id": 9001,
+                  "status": "pending",
+                  "type": "upgrade_package",
+                  "updated_at": "2026-12-05T09:00:00Z",
+                  "value": "openssl"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "The job."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Get a job",
+        "tags": [
+          "Jobs"
+        ]
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "description": "Returns this OpenAPI document as JSON. No token is needed.",
+        "operationId": "getOpenapi",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The OpenAPI 3 document."
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [],
+        "summary": "Get this API description",
+        "tags": [
+          "Meta"
+        ]
+      }
+    },
+    "/packages": {
+      "get": {
+        "description": "The hosts that have a package installed, with its version, in ascending host-id order. `name` is\nrequired and matched exactly (1 to 200 characters). The rows come from the package inventory each\nhost's agent reports, so a host whose agent has not reported an inventory yet is not listed. A host\nwith several architectures or versions of the package appears once for each.\n\nHosts whose entry has an architecture longer than 64 bytes or a version longer than 256 bytes are not listed, so a cursor never carries a key the next request would refuse.\n",
+        "operationId": "listPackageHosts",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/KeyCursor"
+          },
+          {
+            "description": "The package name, matched exactly.",
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "arch": "amd64",
+                      "held": false,
+                      "host": {
+                        "display_name": "web-01",
+                        "hostname": "web-01.example.com",
+                        "id": 1412
+                      },
+                      "name": "openssl",
+                      "version": "3.0.13-0ubuntu3.4"
+                    }
+                  ],
+                  "next_cursor": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PackageHostList"
+                }
+              }
+            },
+            "description": "A page of hosts with the package."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Find the hosts that have a package",
+        "tags": [
+          "Packages"
+        ]
+      }
+    },
+    "/schedules": {
+      "get": {
+        "description": "Jobs set to run once at a chosen time, in ascending `id` order. Cancelled schedules are left out,\nas in the web app. `status` is `pending` until the time comes, then `finished` (a job was queued) or\n`skipped` (the package was no longer pending). `type` and `value` are as for `GET /jobs`.\n`scheduled_by` is the member who scheduled it, or `null` when that member has since been removed.\n",
+        "operationId": "listSchedules",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "host": {
+                        "display_name": "web-01",
+                        "hostname": "web-01.example.com",
+                        "id": 1412
+                      },
+                      "id": 55,
+                      "run_at": "2026-12-06T02:00:00Z",
+                      "scheduled_by": {
+                        "email": "admin@example.com",
+                        "id": 3
+                      },
+                      "status": "pending",
+                      "type": "upgrade_package",
+                      "value": "openssl"
+                    }
+                  ],
+                  "next_cursor": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleList"
+                }
+              }
+            },
+            "description": "A page of scheduled jobs."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "List scheduled jobs",
+        "tags": [
+          "Jobs"
+        ]
+      }
+    },
+    "/schedules/{id}": {
+      "delete": {
+        "description": "Cancels a scheduled job that has not run yet, as the web app's scheduled jobs page does, and answers\nwith it (`status: cancelled`). Needs the `patch` scope. `cancelled` appears only in this answer:\n`GET /schedules` leaves cancelled schedules out.\n\nCancelling a schedule that is already `cancelled` is not an error: the answer is the same schedule.\nA schedule that already ran (`finished` or `skipped`) is `409` with `code: schedule_already_finished`.\nAn id that does not exist or belongs to another organisation is `404`, the same answer for both.\n",
+        "operationId": "cancelSchedule",
+        "parameters": [
+          {
+            "description": "The schedule ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "host": {
+                    "display_name": "web-01",
+                    "hostname": "web-01.example.com",
+                    "id": 1412
+                  },
+                  "id": 55,
+                  "run_at": "2026-12-06T02:00:00Z",
+                  "scheduled_by": {
+                    "email": "admin@example.com",
+                    "id": 3
+                  },
+                  "status": "cancelled",
+                  "type": "upgrade_package",
+                  "value": "openssl"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Schedule"
+                }
+              }
+            },
+            "description": "The schedule, now cancelled."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "summary": "Cancel a scheduled job",
+        "tags": [
+          "Jobs"
+        ]
+      }
+    },
+    "/summary": {
+      "get": {
+        "description": "Host counts, pending updates and open vulnerabilities for the organisation. The numbers are the\nones the web app's dashboard and vulnerability overview show.\n\nA host is **not reporting** when it has not checked in within the organisation's dead timeout\n(15 minutes unless changed in the organisation settings).\n",
+        "operationId": "getSummary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "generated_at": "2026-12-04T15:04:05Z",
+                  "hosts": {
+                    "not_reporting": 2,
+                    "reboot_required": 5,
+                    "reporting": 40,
+                    "total": 42,
+                    "with_security_updates": 11
+                  },
+                  "updates": {
+                    "pending": 130,
+                    "pending_security": 24
+                  },
+                  "vulnerabilities": {
+                    "critical": 1,
+                    "high": 7,
+                    "known_exploited": 1,
+                    "low": 12,
+                    "medium": 19,
+                    "unknown": 0
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Summary"
+                }
+              }
+            },
+            "description": "The fleet totals."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Get fleet totals",
+        "tags": [
+          "Fleet"
+        ]
+      }
+    },
+    "/updates": {
+      "get": {
+        "description": "Packages with updates waiting on at least one host, ordered by package name, with the number of\nhosts waiting. With `security=true` only security updates count, so `host_count` is the number of hosts\nwith a security update for that package. `candidate_versions` lists the versions on offer (at most 20).\n\nPackages whose name is longer than 512 bytes are not listed, so a cursor never carries a key the next request would refuse.\n",
+        "operationId": "listUpdates",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/KeyCursor"
+          },
+          {
+            "$ref": "#/components/parameters/SecurityFilter"
+          },
+          {
+            "description": "Only hosts in this group.",
+            "in": "query",
+            "name": "group_id",
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Case-insensitive substring of the package name. `%` and `_` match themselves.",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "candidate_versions": [
+                        "3.0.13-0ubuntu3.4"
+                      ],
+                      "host_count": 14,
+                      "name": "openssl",
+                      "security": true
+                    }
+                  ],
+                  "next_cursor": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/FleetUpdateList"
+                }
+              }
+            },
+            "description": "A page of packages with pending updates."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "List pending updates across all hosts",
+        "tags": [
+          "Updates"
+        ]
+      }
+    },
+    "/vulnerabilities": {
+      "get": {
+        "description": "CVEs found on your hosts, one row per CVE in ascending CVE-id order. This is the web app's\nby-CVE vulnerability overview: the same CVE set, the same severity buckets, and the same handling of\nacknowledged CVEs. By default only open CVEs are listed, so the counts agree with `GET /summary`;\npass `acknowledged=true` for the ones your organisation has acknowledged, accepted as a risk or\nsnoozed. `severity` is the worst severity among the affected rows.\n\nThe web app does not hold a CVSS score for a CVE, so none is returned. `epss` is the EPSS probability\n(0 to 1) when known.\n\nCVE ids longer than 64 bytes are not listed.\n",
+        "operationId": "listVulnerabilities",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/SeverityFilter"
+          },
+          {
+            "$ref": "#/components/parameters/KnownExploitedFilter"
+          },
+          {
+            "$ref": "#/components/parameters/FixAvailableFilter"
+          },
+          {
+            "$ref": "#/components/parameters/AcknowledgedFilter"
+          },
+          {
+            "description": "Only hosts in this group.",
+            "in": "query",
+            "name": "group_id",
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "acknowledged": false,
+                      "affected_host_count": 14,
+                      "cve": "CVE-2026-1234",
+                      "epss": 0.0123,
+                      "fix_available": true,
+                      "known_exploited": false,
+                      "severity": "high"
+                    }
+                  ],
+                  "next_cursor": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/VulnerabilityList"
+                }
+              }
+            },
+            "description": "A page of vulnerabilities."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "List vulnerabilities across all hosts",
+        "tags": [
+          "Vulnerabilities"
+        ]
+      }
+    },
+    "/vulnerabilities/{cve}": {
+      "get": {
+        "description": "One CVE with the hosts it affects. `{cve}` is matched case-insensitively and must look like\n`CVE-2026-12345`; anything else is `400`. A CVE that none of your hosts has is `404`, the same as an\nunknown one. Open and acknowledged CVEs can both be fetched here.\n\nThe hosts are paginated in ascending order of the finding's recorded order; pass `limit` and `cursor`\nfor them. `description` is the text the web app shows for the CVE.\n",
+        "operationId": "getVulnerability",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CVEID"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "acknowledged": false,
+                  "affected_host_count": 1,
+                  "affected_hosts": [
+                    {
+                      "fixed_version": "3.0.13-0ubuntu3.4",
+                      "host": {
+                        "display_name": "web-01",
+                        "hostname": "web-01.example.com",
+                        "id": 1412
+                      },
+                      "installed_version": "3.0.13-0ubuntu3.2",
+                      "package": "openssl"
+                    }
+                  ],
+                  "cve": "CVE-2026-1234",
+                  "description": "Heap overflow in the TLS handshake.",
+                  "epss": 0.0123,
+                  "fix_available": true,
+                  "known_exploited": false,
+                  "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-1234",
+                  "next_cursor": null,
+                  "severity": "high"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/VulnerabilityDetail"
+                }
+              }
+            },
+            "description": "The vulnerability."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Get a vulnerability",
+        "tags": [
+          "Vulnerabilities"
+        ]
+      }
+    },
+    "/vulnerabilities/{cve}/acknowledgement": {
+      "delete": {
+        "description": "Removes the organisation's decision about a CVE, so it shows in the open lists again and is included\nin the pending-security email and webhook. Needs the `manage` scope. A CVE that has no decision, one that\nbelongs to another organisation and one that does not exist are all `404`, the same answer.\n",
+        "operationId": "clearVulnerabilityAcknowledgement",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CVEID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The decision was removed."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "summary": "Clear an acknowledgement",
+        "tags": [
+          "Vulnerabilities"
+        ]
+      },
+      "put": {
+        "description": "Records a decision about a CVE. Needs the `manage` scope. **The decision applies to the whole\norganisation, not to one host:** it hides the CVE from the open lists, from the pending-security\nemail and from the webhook, for every member, until it is cleared (or, for `snoozed`, until the\nsnooze ends). It replaces any earlier decision for the CVE (there is one per CVE per organisation). It\nis the same decision the web app records from the vulnerabilities page, and a member sees who made\nit and the note there.\n\n| `status` | Meaning |\n|---|---|\n| `acknowledged` | Seen and handled elsewhere. |\n| `accepted_risk` | The risk is accepted. A `note` is required. |\n| `snoozed` | Hidden until `snoozed_until`, which is required, in the future and within 366 days. |\n\n`note` is at most 500 characters, trimmed, with no control characters. It is shown to the other members\nof the organisation as text and is never treated as anything else. `{cve}` is matched\ncase-insensitively like `GET /vulnerabilities/{cve}`; a CVE that none of your hosts has is `404`, the same\nanswer as for an unknown one. Recording the decision a CVE already has is a success with `changed: false`\nand writes nothing.\n",
+        "operationId": "acknowledgeVulnerability",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CVEID"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "risk": {
+                  "summary": "Accept the risk",
+                  "value": {
+                    "note": "Not reachable from the internet; fixed in the next image.",
+                    "status": "accepted_risk"
+                  }
+                },
+                "snooze": {
+                  "summary": "Hide it for two weeks",
+                  "value": {
+                    "snoozed_until": "2026-12-20T00:00:00Z",
+                    "status": "snoozed"
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/AcknowledgementRequest"
+              }
+            }
+          },
+          "description": "JSON, at most 64 KiB. A field not listed here is rejected.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "changed": true,
+                  "cve": "CVE-2026-1234",
+                  "note": "Not reachable from the internet; fixed in the next image.",
+                  "set_by": {
+                    "email": "ops@example.com",
+                    "id": 12
+                  },
+                  "snoozed_until": null,
+                  "status": "accepted_risk",
+                  "updated_at": "2026-12-06T09:30:00Z"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Acknowledgement"
+                }
+              }
+            },
+            "description": "The decision now recorded."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "summary": "Acknowledge a vulnerability",
+        "tags": [
+          "Vulnerabilities"
+        ]
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "servers": [
+    {
+      "description": "The web app you are using (SysWard Cloud or your appliance).",
+      "url": "/api/v2"
+    }
+  ],
+  "tags": [
+    {
+      "description": "Totals for the whole organisation.",
+      "name": "Fleet"
+    },
+    {
+      "description": "The machines running the SysWard agent.",
+      "name": "Hosts"
+    },
+    {
+      "description": "Groups you have organised hosts into.",
+      "name": "Groups"
+    },
+    {
+      "description": "Package updates waiting to be installed.",
+      "name": "Updates"
+    },
+    {
+      "description": "Patch compliance evidence, as on the Compliance page.",
+      "name": "Compliance"
+    },
+    {
+      "description": "CVEs found on your hosts.",
+      "name": "Vulnerabilities"
+    },
+    {
+      "description": "Installed packages.",
+      "name": "Packages"
+    },
+    {
+      "description": "Patch jobs and scheduled jobs.",
+      "name": "Jobs"
+    },
+    {
+      "description": "Whole-set exports as a stream.",
+      "name": "Export"
+    },
+    {
+      "description": "The API description itself.",
+      "name": "Meta"
+    }
+  ]
+}
