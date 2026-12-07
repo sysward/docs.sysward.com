@@ -17,7 +17,7 @@ SysWard's MCP server lets an AI assistant read your hosts, pending updates,
 vulnerabilities, and jobs, and, if you allow it, create patch jobs and organize
 hosts. It speaks the Model Context Protocol over HTTP at:
 
-```text
+```bash
 https://sysward.com/mcp
 ```
 
