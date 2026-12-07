@@ -3,3 +3,16 @@ table {
 
   margin: 3rem 0;
 }
+
+// A table never makes the page scroll sideways: a wide one scrolls inside the
+// content column, and long code in a cell wraps.
+.docs-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.docs-content table code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
