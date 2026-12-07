@@ -20,7 +20,7 @@
   name = "Integrations"
   weight = 40
   identifier = "integrations"
-  url = "/docs/integrations/webhooks/"
+  url = "/docs/integrations/api/"
 
 [[docs]]
   name = "Self-Hosted Appliance"
@@ -38,6 +38,22 @@
   name = "Docs"
   url = "/docs/getting-started/quick-start/"
   weight = 10
+
+# A top-level item with a `prefix` is the active one on every page whose path
+# starts with it, in place of "Docs" (see layouts/partials/header/header.html).
+[[main]]
+  name = "API"
+  url = "/docs/integrations/api/"
+  weight = 20
+  [main.params]
+    prefix = "/docs/integrations/api"
+
+[[main]]
+  name = "MCP"
+  url = "/docs/integrations/mcp/"
+  weight = 30
+  [main.params]
+    prefix = "/docs/integrations/mcp"
 
 
 [[social]]

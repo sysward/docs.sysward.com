@@ -3,3 +3,25 @@ table {
 
   margin: 3rem 0;
 }
+
+// A table never makes the page scroll sideways: a wide one scrolls inside the
+// content column, and long code in a cell wraps.
+.docs-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.docs-content table code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+// The first column holds a name (a field, a parameter, a tool): keep it on one
+// line so it is not broken in the middle of a word. A table that then does not
+// fit scrolls inside the column.
+.docs-content table td:first-child code {
+  overflow-wrap: normal;
+  white-space: nowrap;
+  word-break: normal;
+}
