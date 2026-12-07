@@ -231,7 +231,7 @@ its scopes, who created it, when it was created, and when it was last used.
   computer, it joins your existing connection to that app and does not count as a
   new one. Each device keeps the access you approved when it connected, and the list
   shows the combined access. A connection holds up to 20 devices; connecting one more
-  signs out the device that has been idle longest. Revoking the connection disconnects
+  signs out the device that has gone longest without renewing its sign-in. Revoking the connection disconnects
   all of them.
 - **Limits:** each member can have 10 connected apps, and an organization can have 50.
 - **Who sees what:** the organization owner sees every member's connections and tokens
@@ -245,8 +245,8 @@ for 10 minutes. Finish signing in and click **Approve** in the same browser, mak
 the browser accepts cookies from sysward.com, then start the connection again from
 the app.
 
-**"Your account cannot connect apps."** Confirm your email address, or ask your
-organization owner whether API access is enabled for the organization.
+**"Your account cannot connect apps."** Confirm your email address, then start the
+connection again from the app.
 
 **"You have the most app connections allowed."** Revoke a connection you no longer use
 on the API tokens page, then connect again.

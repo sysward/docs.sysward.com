@@ -85,8 +85,8 @@ variable.
 - **A token in the URL is refused.** A token in the query string gets a `400` with
   `code: token_in_query`. Always use the header.
 - **`401 Unauthorized`** means the token is missing, malformed, unknown, expired, or
-  revoked, or that your organization does not have API access. The answer is the same
-  for every one of these reasons, and it carries `WWW-Authenticate: Bearer`:
+  revoked. The answer is the same for every one of these reasons, and it carries
+  `WWW-Authenticate: Bearer`:
 
   ```json
   {
@@ -146,8 +146,7 @@ is not a `GET`. Every authenticated response carries:
 | `RateLimit-Reset` | Seconds until the allowance is full again. |
 
 A request over the limit gets `429` with `code: rate_limited` and a `Retry-After`
-header giving the seconds to wait. Each web server counts on its own, so treat the
-limit as "at least" this many. An export counts as one request. A coarser limit of
+header giving the seconds to wait. An export counts as one request. A coarser limit of
 3,000 requests a minute per client IP address applies before the token is checked, and
 also answers `429` with `Retry-After`.
 
@@ -181,7 +180,7 @@ group that has the name), and `group_not_empty` carries `host_count`.
 | 400 | `token_in_query` | An API token was sent in the URL. |
 | 400 | `idempotency_key_required` | `POST /jobs` needs an `Idempotency-Key` header (not for a dry run). |
 | 400 | `invalid_idempotency_key` | The key must be 1 to 128 visible ASCII characters. |
-| 401 | `unauthorized` | The token is missing, malformed, unknown, expired, or revoked, or your organization does not have API access. |
+| 401 | `unauthorized` | The token is missing, malformed, unknown, expired, or revoked. |
 | 403 | `insufficient_scope` | The token lacks the scope the operation needs. |
 | 404 | `not_found` | No such resource in your organization. |
 | 405 | `method_not_allowed` | The method is not allowed on that path. |
