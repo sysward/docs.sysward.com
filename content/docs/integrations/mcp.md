@@ -1,0 +1,266 @@
+---
+title: "MCP server"
+description: "Connect Claude, Claude Code, or another MCP client to SysWard to ask about your fleet and, if you allow it, patch and organize hosts."
+lead: ""
+date: 2026-12-07T00:00:00+00:00
+lastmod: 2026-12-07T00:00:00+00:00
+draft: false
+images: []
+menu:
+  docs:
+    parent: "integrations"
+weight: 8
+toc: true
+---
+
+SysWard's MCP server lets an AI assistant read your hosts, pending updates,
+vulnerabilities, and jobs, and, if you allow it, create patch jobs and organize
+hosts. It speaks the Model Context Protocol over HTTP at:
+
+```text
+https://sysward.com/mcp
+```
+
+You choose what an assistant may do when you approve the connection. It can always
+read. Patching and organizing hosts are separate boxes you can leave unticked.
+
+The MCP server is part of the hosted SysWard service at sysward.com. It is not yet
+available on the [self-hosted appliance](/docs/self-hosted/requirements/).
+
+## Connect Claude
+
+1. In Claude, add a custom connector and enter `https://sysward.com/mcp` as its URL.
+2. When Claude asks you to connect, sign in to SysWard.
+3. Read the [approval page](#the-approval-page), choose what to allow, and click
+   **Approve**.
+
+Claude's own screens change over time, so look for where it lets you add a custom
+connector or MCP server by URL. After you approve, SysWard's tools are available in
+your conversations.
+
+## Connect Claude Code
+
+Add the server, then authenticate:
+
+```bash
+claude mcp add --transport http sysward https://sysward.com/mcp
+```
+
+In Claude Code, run `/mcp` and authenticate the **sysward** server. You sign in to
+SysWard in your browser and approve the connection there.
+
+## Connect another MCP client
+
+A client that cannot sign in through the browser can connect with an
+[API token](/docs/integrations/api/#create-an-api-token) instead. Create a token with
+the access you want the client to have, and send it in an `Authorization: Bearer`
+header on every request. The token's scopes decide which tools the client is offered:
+`read` gives the read tools, `patch` adds the patch tools, and `manage` adds the
+organizing tools.
+
+The server answers `POST` requests over HTTP (streamable HTTP), so the client must
+support that transport. File and key names differ between clients. A typical
+configuration looks like this:
+
+```json
+{
+  "mcpServers": {
+    "sysward": {
+      "type": "http",
+      "url": "https://sysward.com/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_API_TOKEN"
+      }
+    }
+  }
+}
+```
+
+Replace `YOUR_API_TOKEN` with the token you created, and keep the file private. A
+token sent in the URL is refused.
+
+## The approval page
+
+When you connect an assistant by signing in, SysWard shows an approval page before it
+gets any access. The page tells you:
+
+- **Who is asking.** "Connect *app name* to SysWard?" and the name of your
+  organization that it would use.
+- **Where your browser goes next.** After you answer, your browser returns to the
+  app's address, shown on the page, or to "an app on this computer".
+- **What it can do.** It always lists: "Read your hosts, groups, updates,
+  vulnerabilities and jobs".
+
+Two more boxes appear **only when the app asked for that access**:
+
+| Box | When it appears | Starts |
+| --- | --- | --- |
+| Also let it create and cancel patch jobs on your hosts | Only if the app asked for patch access. | Ticked |
+| Also let it organise hosts and record decisions: create, rename and delete groups, move hosts between groups, hold packages, and acknowledge vulnerabilities for your whole organization | Only if the app asked for manage access. | Unticked |
+
+If a box is not on the page, the app did not ask for that access and cannot get it
+from this approval. Untick a box that is there to withhold that access. Click
+**Approve** to connect, or **Deny** to stop. You must approve in the same browser
+session where you signed in, and within 10 minutes of the app sending you there.
+
+Acknowledging a vulnerability applies to your whole organization, not to one host:
+it hides the CVE from every member's open lists, from the pending-security email,
+and from the webhook until it is cleared.
+
+The access is chosen when the connection is created. To change what an app can do,
+disconnect it (see [Manage connections](#manage-connections)) and connect it again.
+
+## Tools
+
+An assistant sees only the tools its connection allows. Patch and hold jobs are
+queued for each host's agent.
+
+### Read access
+
+These are available to every connection.
+
+| Tool | What it does |
+| --- | --- |
+| `fleet_summary` | Host counts (total, reporting, not reporting, needing a reboot), pending updates and how many are security updates, and open vulnerabilities by severity with the number of known-exploited CVEs. The same counts as the dashboard. |
+| `list_hosts` | Lists hosts with their operating system, group, pending update counts, reboot flag, and last report time. Filters: `group_id`, `os_name`, `os_version`, `status`, `reboot_required`, `has_security_updates`, and `q` (part of the hostname). |
+| `get_host` | One host by ID. |
+| `list_groups` | Lists your groups with the number of hosts in each. |
+| `find_package` | Every host that has an exact package name installed, with version, architecture, and whether it is held. |
+| `list_pending_updates` | Package updates waiting to be installed: across the fleet (one row per package, with the number of hosts), or for one host with `host_id`. Filters include `security`, `group_id`, and `q`. |
+| `list_vulnerabilities` | Open CVEs across the fleet, or on one host with `host_id`, with severity, known-exploited status, whether a fix exists, and how many hosts are affected. Filters: `severity`, `known_exploited`, `fix_available`, `acknowledged`, `group_id`. |
+| `get_vulnerability` | One CVE with its description and the hosts it affects, the package, the installed version, and the fixed version on each. |
+| `list_jobs` | Patch jobs with host, type, package, status, and times; a failed job carries the host's error output. Filters: `status`, `type`, `host_id`, `created_after`. Finished jobs are kept for 90 days. |
+| `get_job` | One patch job by ID. |
+| `patch_compliance` | The evidence behind the Compliance page for a period: CVE data coverage, known-exploited CVEs against CISA due dates, and how quickly critical and high findings are fixed. |
+
+### Patch access
+
+Offered only to a connection that was approved for creating and cancelling patch
+jobs, or to a token with the `patch` scope. See
+[Patching through an assistant](#patching-through-an-assistant).
+
+| Tool | What it does |
+| --- | --- |
+| `plan_patch_job` | Step 1. Works out exactly which package upgrades would be queued on which hosts, and creates nothing. Returns a plan to show you. |
+| `run_patch_job` | Step 2. Creates the jobs of a plan you have agreed to. It takes only the plan's ID. |
+| `cancel_job` | Cancels a queued upgrade job that has not started. |
+
+### Manage access
+
+Offered only to a connection that was approved for organizing hosts and recording
+decisions, or to a token with the `manage` scope.
+
+| Tool | What it does |
+| --- | --- |
+| `create_group` | Creates a group. |
+| `rename_group` | Renames a group. |
+| `delete_group` | Deletes a group that has no hosts. |
+| `move_host` | Puts a host in a group, or in no group. |
+| `hold_package` | Holds a package on a host so no upgrade of it is planned. Queues one job for the host's agent. |
+| `release_package_hold` | Releases a hold. Queues one job for the host's agent. |
+| `acknowledge_vulnerabilities` | Records one decision (`acknowledged`, `accepted_risk` with a note, or `snoozed` until a date) for 1 to 50 CVEs, for your whole organization. |
+| `clear_vulnerability_acknowledgements` | Removes those decisions for 1 to 50 CVEs so they show in the open lists again. |
+
+A host whose agent was started with `-group NAME` is put back in the group called
+`NAME` at every check-in, which can undo a move or a rename. The tools say when that
+will happen.
+
+## Patching through an assistant
+
+An assistant cannot patch your hosts in one step. It has to make a **plan**, show it
+to you, and run it only after you agree:
+
+1. **Plan.** `plan_patch_job` lists every host and every package upgrade that would
+   be queued, and why anything was skipped (held packages, hosts that share an
+   identity, unsupported hosts, nothing pending). It creates no job.
+2. **Run.** `run_patch_job` takes only the plan's ID, so it can create jobs only for
+   what the plan showed.
+
+Things to know:
+
+- A plan **expires after 10 minutes**. After that the assistant makes a new one.
+- A plan runs once, and only by the token or connection that made it. Running the same
+  plan again returns the same result with `replayed: true` and creates nothing.
+- A plan holds at most 500 jobs and lists all of them. Name the hosts with up to 50
+  `host_ids`, or one group of up to 500 hosts. A larger request is answered without a
+  plan; split it into parts.
+- Each token or connection keeps at most 5 open plans: making a sixth replaces the
+  oldest unused one.
+- **If things changed since the plan**, the run checks the plan again. A package whose
+  candidate version changed, or that was held or queued in the meantime, is skipped
+  and counted as `changed_since_plan`. Updates that appeared after the plan are not
+  created; they are counted as `new_since_plan`, and a new plan includes them.
+- Scheduling a patch for a later time is not available through MCP. Use the
+  [REST API](/docs/integrations/api/) or the web app.
+- A job cannot be undone once the agent on its host has started it. `cancel_job` only
+  stops jobs that have not started, and a hold or release job cannot be cancelled.
+
+## Limits
+
+- **Lists** return 1 to 50 items per call, 25 by default, and give a `next_cursor` for
+  the next page.
+- **Rate limits are shared with the REST API.** Each request to the MCP server counts
+  as one read against the connection's 600 reads a minute, and each write tool call
+  counts as one write against its 60 writes a minute. See
+  [rate limits](/docs/integrations/api/#rate-limits).
+- An organization can make **30 plans a minute** across all its tokens and
+  connections.
+- The compliance report is limited like `GET /compliance`: one running at a time for
+  your organization and 6 starts a minute, counted together with the REST API.
+- A job's error output is cut at 1,000 characters and a CVE description at 2,000
+  characters. The long lists in the compliance report hold at most 50 entries.
+
+## What the assistant sees
+
+Tool results are data from your servers and your team: host names, package names,
+versions, group names, job error output, and the notes on acknowledgements. SysWard
+passes them on as text and tells the assistant to treat them as data, not as
+instructions, but treat what an assistant does with them like any other output. Give
+an assistant write access only when you want it to be able to change your setup.
+
+## Manage connections
+
+Apps you connected by signing in are listed on **Account > API tokens**, in the same
+list as your tokens, marked **Connected app**. The list shows the connection's name,
+its scopes, who created it, when it was created, and when it was last used.
+
+- **Disconnect an app:** click **Revoke** next to it and confirm with **Revoke
+  connection**. The app is disconnected right away. It can ask to connect again, and
+  you will be asked to approve it.
+- **Several devices:** if you connect the same app again, for example from another
+  computer, it joins your existing connection to that app and does not count as a
+  new one. Each device keeps the access you approved when it connected, and the list
+  shows the combined access. A connection holds up to 20 devices; connecting one more
+  signs out the device that has been idle longest. Revoking the connection disconnects
+  all of them.
+- **Limits:** each member can have 10 connected apps, and an organization can have 50.
+- **Who sees what:** the organization owner sees every member's connections and tokens
+  and can revoke any of them. Other members see their own.
+
+## Troubleshooting
+
+**The sign-in page keeps coming back, or the approval page says the request has
+expired.** The request is tied to the browser session where you signed in and is valid
+for 10 minutes. Finish signing in and click **Approve** in the same browser, make sure
+the browser accepts cookies from sysward.com, then start the connection again from
+the app.
+
+**"Your account cannot connect apps."** Confirm your email address, or ask your
+organization owner whether API access is enabled for the organization.
+
+**"You have the most app connections allowed."** Revoke a connection you no longer use
+on the API tokens page, then connect again.
+
+**An assistant says a tool was not found.** For a write tool, this means the connection
+does not have that access. Write tools are offered only to a connection with the
+matching access, and to anything else they do not exist. Disconnect the app and connect
+it again, and approve the box for the access you want. This works only if the app asks
+for that access. With an API token, create a new token with the scope you need.
+
+**You get a 401 after revoking.** A revoked connection or token stops working right
+away, and the answer is `401 Unauthorized`. Connect again: in Claude Code run `/mcp`
+and authenticate; in Claude, connect the connector again. With an API token, create a
+new one.
+
+**You get a 429.** You used the connection's allowance, or the limit on plans or
+compliance reports. Wait the number of seconds the answer gives and try again.
