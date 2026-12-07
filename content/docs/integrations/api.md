@@ -67,8 +67,20 @@ hosts but cannot create patch jobs, and a token with `read` and `patch` cannot
 organize hosts. Give write access only to tools that should be able to change your
 setup.
 
-The access is chosen when you create the token. To give a tool different access,
-create a new token and revoke the old one.
+### Change access
+
+You can change what a token can do without creating a new one:
+
+1. Open **Account > API tokens**.
+2. Click **Change access** next to the token.
+3. Tick or clear **Can create and cancel patch jobs** and **Can organise hosts and
+   record decisions**, then click **Save access**.
+
+The change applies from the token's next request. The token itself stays the same,
+so nothing that uses it needs to be updated.
+
+The member who created a token can add and remove access. The organization owner can
+remove access from any member's token, but cannot add to it. Every token keeps `read`.
 
 ## Authenticate
 

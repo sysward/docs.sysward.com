@@ -107,8 +107,8 @@ Acknowledging a vulnerability applies to your whole organization, not to one hos
 it hides the CVE from every member's open lists, from the pending-security email,
 and from the webhook until it is cleared.
 
-The access is chosen when the connection is created. To change what an app can do,
-disconnect it (see [Manage connections](#manage-connections)) and connect it again.
+You can change this later without reconnecting the app. See
+[Change what an app can do](#change-what-an-app-can-do).
 
 ## Tools
 
@@ -224,6 +224,7 @@ Apps you connected by signing in are listed on **Account > API tokens**, in the 
 list as your tokens, marked **Connected app**. The list shows the connection's name,
 its scopes, who created it, when it was created, and when it was last used.
 
+- **Change access:** see [Change what an app can do](#change-what-an-app-can-do).
 - **Disconnect an app:** click **Revoke** next to it and confirm with **Revoke
   connection**. The app is disconnected right away. It can ask to connect again, and
   you will be asked to approve it.
@@ -236,6 +237,30 @@ its scopes, who created it, when it was created, and when it was last used.
 - **Limits:** each member can have 10 connected apps, and an organization can have 50.
 - **Who sees what:** the organization owner sees every member's connections and tokens
   and can revoke any of them. Other members see their own.
+
+## Change what an app can do
+
+A connected app keeps the access you approved when it connected. To change it, for
+example to let an assistant that can only read start patching:
+
+1. Open **Account > API tokens**.
+2. Click **Change access** next to the connected app.
+3. Tick or clear **Can create and cancel patch jobs** and **Can organise hosts and
+   record decisions**, then click **Save access**.
+
+SysWard applies the change from the app's next request. Removed access stops working
+right away. For added access, the app has to ask SysWard for its tools again before it
+shows the new ones; if they do not appear, start a new conversation or reconnect the app.
+
+- **Several devices:** access you add goes to every device on the connection, and
+  access you remove is removed from every device. If some devices have less access
+  than the list shows, the panel says so, and saving then gives every device the
+  access you ticked.
+- **Who can change it:** the member who connected the app can add and remove access.
+  The organization owner can remove access from any member's connection, but cannot
+  add to it.
+- **Tokens:** a client that sends an API token works the same way. Change the token's
+  access on the same page.
 
 ## Troubleshooting
 
