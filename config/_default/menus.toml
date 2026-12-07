@@ -20,7 +20,7 @@
   name = "Integrations"
   weight = 40
   identifier = "integrations"
-  url = "/docs/integrations/webhooks/"
+  url = "/docs/integrations/api/"
 
 [[docs]]
   name = "Self-Hosted Appliance"
