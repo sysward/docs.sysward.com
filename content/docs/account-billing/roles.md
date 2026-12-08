@@ -64,6 +64,12 @@ Members that sign in through
 from the groups their identity provider sends. See
 [Group mappings](/docs/account-billing/single-sign-on/#group-mappings).
 
+## Roles in sub-organizations
+
+A member has a separate role in each [sub-organization](/docs/account-billing/sub-organizations/)
+they can access, and it does not have to match their role in your own organization.
+The roles mean the same in every organization.
+
 ## Roles and API tokens
 
 An API token or a connected app cannot do more than the member who made it. The role

@@ -138,7 +138,7 @@ same `404`.
 
 | Scope | Operations |
 | --- | --- |
-| `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/export/hosts`, `/export/vulnerabilities`. |
+| `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/sub-organizations`, `/export/hosts`, `/export/vulnerabilities`. |
 | `patch` | `POST /jobs`, `DELETE /jobs/{id}`, `DELETE /schedules/{id}`. |
 | `manage` | `POST /groups`, `PATCH /groups/{id}`, `DELETE /groups/{id}`, `PUT /hosts/{id}/group`, `POST /hosts/{id}/holds`, `POST /hosts/{id}/holds/release`, `PUT /vulnerabilities/{cve}/acknowledgement`, `DELETE /vulnerabilities/{cve}/acknowledgement`. |
 
@@ -311,6 +311,34 @@ list in the report holds at most 50 entries and has a `*_total` beside it.
 An organization can have one report running at a time and can start 6 a minute. A
 second report while one runs is `429` with `code: report_in_progress` and
 `Retry-After: 5`.
+
+## Sub-organizations
+
+`GET /sub-organizations` returns one row for your organization and one for each of its
+[sub-organizations](/docs/account-billing/sub-organizations/), with a total. It needs
+the `read` scope and a token of your organization. It returns numbers only: the
+hosts, groups, and jobs of a sub-organization are not read through the token of your
+organization. An organization without sub-organizations gets one row.
+
+The first entry is your own organization (`parent: true`). `target_days` is the
+remediation target used for `over_target`.
+
+```bash
+curl -sS "https://sysward.com/api/v2/sub-organizations" \
+  -H "Authorization: Bearer $SYSWARD_TOKEN"
+```
+
+```json
+{
+  "target_days": 30,
+  "organizations": [
+    {"id": 12, "name": "Example MSP", "parent": true, "hosts": 4, "hosts_offline": 0, "open_findings": 3, "over_target": 0, "kev_open": 0},
+    {"id": 57, "name": "Client A", "parent": false, "hosts": 38, "hosts_offline": 2, "open_findings": 21, "over_target": 4, "kev_open": 1}
+  ],
+  "total": {"hosts": 42, "hosts_offline": 2, "open_findings": 24, "over_target": 4, "kev_open": 1},
+  "generated_at": "2026-12-08T15:04:05Z"
+}
+```
 
 ## Worked examples
 

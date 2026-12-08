@@ -20,6 +20,9 @@ want to manage.
 
 <a href="/images/installation.png" target=_blank><img src="/images/installation.png" alt="SysWard Install Agent page showing the one-line installer" class="img-fluid rounded"/></a>
 
+To enroll hosts in a [sub-organization](/docs/account-billing/sub-organizations/#install-hosts-in-a-sub-organization),
+switch into it first. Each sub-organization has its own install command.
+
 ## The one-line installer
 
 ```bash
