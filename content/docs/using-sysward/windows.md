@@ -1,0 +1,67 @@
+---
+title: "Windows hosts"
+description: "What SysWard shows and does for a Windows host: updates, holds, vulnerabilities, reboot status, and Chocolatey."
+lead: ""
+date: 2026-12-07T00:00:00+00:00
+lastmod: 2026-12-07T00:00:00+00:00
+draft: false
+images: []
+menu:
+  docs:
+    parent: "using-sysward"
+    identifier: "windows-hosts"
+weight: 58
+toc: true
+---
+
+A Windows host reports to SysWard through the Windows agent. To add one, see
+[Install the agent on Windows](/docs/getting-started/windows/).
+
+## What SysWard shows
+
+- Installed software.
+- Pending Windows updates.
+- Whether the host needs a reboot.
+- Chocolatey packages and machine-wide WinGet packages.
+
+The host appears on the [Agents](/docs/using-sysward/agents/) page like any
+other server.
+
+## Install Windows updates
+
+From the host's page you can install:
+
+- selected updates,
+- all pending updates, or
+- security updates only.
+
+The agent installs them through Windows Update, using the machine's update
+policy. The job and its result appear on the
+[Scheduled Jobs](/docs/using-sysward/scheduled_jobs/) and
+[History](/docs/using-sysward/history/) pages.
+
+## Hold an update
+
+Hold an update to hide it in Windows Update so it is not installed. Release the
+hold to unhide it.
+
+## Reboot status
+
+SysWard shows whether a Windows host needs a reboot, on the Agents page and on
+the host's page.
+
+## Vulnerabilities
+
+SysWard matches each Windows host against Microsoft's security advisories and
+lists the CVEs that apply to it on the host's page and under
+[CVE alerts](/docs/using-sysward/cves/). Installed desktop applications are
+matched against published CVEs as well.
+
+## Chocolatey and WinGet
+
+SysWard lists the Chocolatey packages and the machine-wide WinGet packages
+installed on the host. You can upgrade individual Chocolatey packages.
+
+## Not available on Windows
+
+- Upgrading WinGet packages. WinGet packages are listed only.

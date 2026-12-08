@@ -16,5 +16,6 @@ The day-to-day of running SysWard:
 - [Packages](/docs/using-sysward/packages/) — fleet-wide package inventory
 - [CVEs](/docs/using-sysward/cves/) — vulnerabilities across your servers
 - [Remediating Vulnerabilities](/docs/using-sysward/remediation/) — the patch workflow
+- [Windows hosts](/docs/using-sysward/windows/) — updates, holds, vulnerabilities, and Chocolatey
 - [Scheduled Jobs](/docs/using-sysward/scheduled_jobs/) — queued and completed work
 - [History & Audit Trail](/docs/using-sysward/history/) — what happened, and who did it
