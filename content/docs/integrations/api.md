@@ -512,8 +512,9 @@ Name the targets with `hosts` (1 to 500 host IDs) or `group_id`, never both. Add
 `run_at` (RFC 3339, in the future, at most 366 days ahead) to schedule the jobs
 instead of queueing them now. There is one entry in `results` per host. Packages that
 got no job are in `skipped` with a `reason`: `held`, `already_queued`,
-`already_scheduled`, `not_pending`, `unsupported_host`, `shared_identity`, or
-`no_fix`.
+`already_scheduled`, `not_pending`, `invalid_name`, `unsupported_host`,
+`shared_identity`, or `no_fix`. `invalid_name` means the name the host reported for
+the package is not a plain package name, and SysWard never creates a job for one.
 
 Follow a job with `GET /jobs/{id}`, whose `status` is `pending`, `completed`,
 `failed`, or `cancelled`. Cancel one that has not started with `DELETE /jobs/{id}`.
@@ -619,10 +620,18 @@ curl -sS -X PUT "https://sysward.com/api/v2/groups/7/policy" \
   -d '{"enabled": true, "updates": "security", "days": ["tue", "sat"], "start": "02:00", "duration_minutes": 120, "timezone": "Europe/London"}'
 ```
 
-A token with `manage` but not `patch` cannot move a host into a group whose policy is
-switched on, and cannot release a package hold on a host in such a group. Both are
-refused with `403`, because either would make the policy patch something the token
-itself may not patch.
+A token with `manage` but not `patch` cannot put hosts under a policy that is
+switched on, or remove a policy. These requests are refused with `403` and the code
+`insufficient_scope`:
+
+- moving a host into a group whose policy is switched on
+- releasing a package hold on a host in such a group
+- renaming a group whose policy is switched on
+- renaming or deleting a group when another group of the same name has a policy
+  switched on, because hosts that report that name would then join it
+- deleting a group that has a policy
+
+Deleting a group deletes its policy, and the audit log records both.
 
 ## On the appliance
 

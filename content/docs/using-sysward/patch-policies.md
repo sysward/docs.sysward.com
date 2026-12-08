@@ -71,13 +71,23 @@ any other upgrade job.
   until the next window.
 - A host that is offline for the whole window is not patched until the next window.
 - Updates that become pending after a host's turn wait for the next window.
+- A host takes its turn only when it has checked in within the last 30 minutes, so
+  that SysWard acts on a current list of pending updates. A host that has been off
+  takes its turn about five minutes after it comes back, if the window is still open.
+- A window sets when updates are queued, not when they finish. A host that takes its
+  turn just before the window closes installs its updates after it. Jobs a host did
+  not collect, because it went offline after its turn, run when it next checks for
+  jobs. Choose a window long enough for your slowest hosts.
+- Changing the start time, the days, or the time zone while a window is open starts
+  a new window, and each host gets a turn in it.
 
 Jobs that a policy queues appear in the host's history with **System** as the user.
 
 ### Clock changes
 
-On the day clocks go forward, a start time that does not exist that day begins at the
-next minute that does. On the day clocks go back, a repeated start time begins once,
+On the day clocks go forward, a start time that does not exist that day begins later
+by the size of the change: 02:30 becomes 03:30 where clocks skip from 02:00 to 03:00.
+On the day clocks go back, a repeated start time begins once,
 at its first occurrence.
 
 ## What a policy leaves alone
@@ -86,19 +96,28 @@ at its first occurrence.
   are not upgraded.
 - Macs are not patched by a policy.
 - A host that shares its identity with another machine is skipped.
+- A pending update whose name, as the host reported it, is not a plain package name
+  is never installed. Names use letters, digits, and `+ . _ : @ ~ -`.
 - At most 2,000 packages are queued for one host in one window.
 
 ## Switch off or remove a policy
 
 Switch **Patch automatically** off to stop a policy. SysWard keeps it, and it does
 nothing until you switch it on again. **Remove policy** deletes it. Neither cancels
-jobs that are already queued. Deleting a group deletes its policy.
+jobs that are already queued. Deleting a group deletes its policy and the record of
+its past windows, and the audit log records **Removed a patch policy** as well.
 
 ## Who can change a policy
 
 Owners and patch operators can change a policy. Changing one needs both the
 permission to manage groups and the permission to patch. Read-only members can see a
 policy and preview it. See [Roles](/docs/account-billing/roles/).
+
+A host whose agent names a group joins that group when it checks in. For a host that
+is already registered, joining a group with a policy switched on also needs the
+permission to patch: SysWard checks the role of the member whose agent key the host
+uses. If that member is read-only, the host stays in its current group. A host that
+registers for the first time joins the group it names.
 
 ## The audit log
 
@@ -107,6 +126,8 @@ These actions are recorded in the [audit log](/docs/account-billing/audit-log/):
 - **Saved a patch policy**
 - **Removed a patch policy**
 - **Ran a patch policy**, for each window in which a policy queued something
+- **Moved a host**, with **System** as where it came from, when a check-in puts a
+  registered host into a group with a policy switched on
 
 A **Ran a patch policy** entry shows **System** as where it came from and records the
 member who last saved the policy. Use the **Patch policies** filter to list only
