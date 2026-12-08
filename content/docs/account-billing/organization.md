@@ -19,7 +19,7 @@ toc: true
 
 The **Organization Settings** page controls organization-wide options:
 
-- **Organization name** — the name shown across the app and in your browser tab.
+- **Organization name** — the name shown across the app and in your browser tab. In a [sub-organization](/docs/account-billing/sub-organizations/) the name is shown and not edited here: an owner of the parent organization renames it.
 - **Webhook URL** — a Slack or Discord webhook that SysWard posts notifications
   to. Use the `https` address your chat service gives you. On the hosted service
   the address must be on a public host. An appliance can also post to a chat

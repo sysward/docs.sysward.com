@@ -316,7 +316,9 @@ second report while one runs is `429` with `code: report_in_progress` and
 
 `GET /sub-organizations` returns one row for your organization and one for each of its
 [sub-organizations](/docs/account-billing/sub-organizations/), with a total. It needs
-the `read` scope and a token of your organization. It returns numbers only: the
+the `read` scope and a token of your organization. The sub-organizations listed are
+the ones the member who created the token can see in the app: all of them for an
+owner, and the ones the member has access to otherwise. It returns numbers only: the
 hosts, groups, and jobs of a sub-organization are not read through the token of your
 organization. An organization without sub-organizations gets one row.
 

@@ -33,7 +33,9 @@ least one sub-organization, and for them it is read-only.
    sub-organizations.
 
 The owner who creates a sub-organization becomes an owner in it. You can have up to
-100 sub-organizations. To change a name, click **Rename**.
+100 sub-organizations. To change a name, click **Rename**. The name is changed here
+only: inside a sub-organization, the Organization page shows the name and does not
+edit it.
 
 ## Give members access
 
@@ -72,6 +74,12 @@ name of your organization. The **Open** button on the Sub-organizations page doe
 same as the menu.
 
 A new sign-in always starts in your own organization.
+
+A browser tab works in the organization it was opened in. If you switch organization
+in one tab, another tab that is still open on the earlier organization reloads at the
+dashboard of the new one the next time you use it, and does not save what you were
+entering. The same happens when your access to a sub-organization is removed while
+you have it open.
 
 ## Install hosts in a sub-organization
 
@@ -126,7 +134,9 @@ from the app.
 ## API and assistants
 
 `GET /api/v2/sub-organizations` returns the same numbers as the table above, for a
-token of your organization. See the
+token of your organization. A token lists what the member who created it sees on
+this page: every sub-organization for an owner, and the ones the member has access to
+otherwise. See the
 [API guide](/docs/integrations/api/#sub-organizations). Assistants can read the same
 data with the `list_sub_organizations` tool. See the
 [MCP server](/docs/integrations/mcp/).
