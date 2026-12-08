@@ -1774,7 +1774,9 @@ columns). Leave `source` out and the layout is recognised from the header row, w
 
 **What is kept.** A finding is one CVE on one host. Rows without a host or without a CVE id, rows the
 scanner marks as fixed, closed or not vulnerable, and informational rows are counted in `rows_skipped`
-and left out. The same CVE on the same host on several rows is one finding.
+and left out. A CVE id counts when its year is 1999 to the current year. The same CVE on the same host
+on several rows is one finding. CVSS and EPSS values for CVEs that only an import has are filled in by
+the daily refresh, a few thousand new ids each day.
 
 **Matching.** Each host of the file is matched to one of your hosts by its full name, then by its
 address, then by its short name. A name or address that fits two of your hosts matches neither. Hosts

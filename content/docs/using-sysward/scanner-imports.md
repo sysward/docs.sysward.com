@@ -52,7 +52,8 @@ web-01.example.com,CVE-2024-6387,high,8.1,OpenSSH regreSSHion
 10.20.0.14,CVE-2023-4911,high,7.8,glibc Looney Tunables
 ```
 
-A cell can hold several CVE IDs, separated by commas, semicolons, or spaces.
+A cell can hold several CVE IDs, separated by commas, semicolons, or spaces. A CVE ID
+counts when its year is 1999 or later and not in the future.
 
 ## What is kept and what is skipped
 
@@ -79,8 +80,15 @@ Each host in the file is matched to at most one of your SysWard hosts, in this o
 3. The short name (the part before the first dot), when the file or SysWard has only
    the short name.
 
-If a name or an address fits two of your hosts, SysWard matches neither. Hosts that
-match nothing are listed under **Hosts not in SysWard**. These are machines your
+SysWard does not guess:
+
+- If a name or an address fits two of your hosts, it matches neither.
+- If the name is one of your hosts and the address belongs to a different one, it
+  matches neither.
+- A name that every machine has, such as `localhost`, is never matched by name. A row
+  with such a name is listed and matched by its address.
+
+Hosts that match nothing are listed under **Hosts not in SysWard**. These are machines your
 scanner sees that have no SysWard agent.
 
 ## Read an import
@@ -107,7 +115,9 @@ When SysWard has the CVE, its ID links to the CVE on the **CVE Alerts** page, wh
 you patch it as usual.
 
 The CVSS score shown is the one from the National Vulnerability Database when SysWard
-has it, and otherwise the score in the file.
+has it, and otherwise the score in the file. For a CVE that only your scanner reports,
+SysWard looks up the CVSS score and EPSS at its next daily refresh, a few thousand new
+CVEs each day, so the risk scores of a new import can change over the following days.
 
 ## Limits
 
@@ -117,7 +127,8 @@ has it, and otherwise the score in the file.
   (`.xlsx`), compressed files, and UTF-16 text are refused.
 - The header row must be within the first 40 lines of the file.
 - SysWard keeps your 10 most recent imports. Uploading another removes the oldest.
-- Your organization can run one upload at a time and start 6 a minute.
+- Your organization can run one upload at a time and start 6 a minute. When SysWard
+  is busy reading other uploads it asks you to retry in a few seconds.
 
 When a file is refused, nothing from it is stored and the page says why.
 
