@@ -3,7 +3,7 @@ title: "REST API"
 description: "Read your hosts, updates, and vulnerabilities from scripts, and patch or organize hosts with an API token."
 lead: ""
 date: 2026-12-07T00:00:00+00:00
-lastmod: 2026-12-07T00:00:00+00:00
+lastmod: 2026-12-08T00:00:00+00:00
 draft: false
 images: []
 menu:
@@ -67,6 +67,20 @@ hosts but cannot create patch jobs, and a token with `read` and `patch` cannot
 organize hosts. Give write access only to tools that should be able to change your
 setup.
 
+### Access depends on your role
+
+A token cannot do more than the member who created it. Your
+[role](/docs/account-billing/roles/) decides which scopes you can give a token:
+
+| Role | Scopes you can give |
+| --- | --- |
+| Read-only | `read` |
+| Patch operator | `read`, `patch`, and `manage` |
+| Owner | `read`, `patch`, and `manage` |
+
+If a member's role is lowered later, write requests from that member's tokens are
+refused with `403` and the code `role_not_allowed`. Read requests keep working.
+
 ### Change access
 
 You can change what a token can do without creating a new one:
@@ -114,6 +128,8 @@ variable.
 - **`403 Forbidden`** means the token is valid but lacks the scope the operation
   needs. The `detail` names the scope, for example
   `This token does not have the patch scope.`, and `code` is `insufficient_scope`.
+  A write from a token whose creator's role no longer allows it also gets `403`, with
+  `code` set to `role_not_allowed`.
 
 An ID that belongs to another organization and an ID that does not exist give the
 same `404`.
@@ -128,7 +144,8 @@ same `404`.
 
 `GET /openapi.json` is the one operation that needs no token. Every write is made in
 one transaction (all of it happens or none of it does) and is recorded in your
-organization's audit log with the token that made it.
+organization's [audit log](/docs/account-billing/audit-log/) with the token that made
+it.
 
 ## Pagination
 
@@ -194,6 +211,7 @@ group that has the name), and `group_not_empty` carries `host_count`.
 | 400 | `invalid_idempotency_key` | The key must be 1 to 128 visible ASCII characters. |
 | 401 | `unauthorized` | The token is missing, malformed, unknown, expired, or revoked. |
 | 403 | `insufficient_scope` | The token lacks the scope the operation needs. |
+| 403 | `role_not_allowed` | The role of the member who created the token does not allow this write. |
 | 404 | `not_found` | No such resource in your organization. |
 | 405 | `method_not_allowed` | The method is not allowed on that path. |
 | 409 | `conflict` | A group name is taken by another group (`group_id` names it). |

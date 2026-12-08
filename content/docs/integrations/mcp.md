@@ -3,7 +3,7 @@ title: "MCP server"
 description: "Connect Claude, Claude Code, or another MCP client to SysWard to ask about your fleet and, if you allow it, patch and organize hosts."
 lead: ""
 date: 2026-12-07T00:00:00+00:00
-lastmod: 2026-12-07T00:00:00+00:00
+lastmod: 2026-12-08T00:00:00+00:00
 draft: false
 images: []
 menu:
@@ -238,6 +238,14 @@ its scopes, who created it, when it was created, and when it was last used.
 - **Limits:** each member can have 10 connected apps, and an organization can have 50.
 - **Who sees what:** the organization owner sees every member's connections and tokens
   and can revoke any of them. Other members see their own.
+
+## Roles limit what an app can do
+
+A connected app or token cannot do more than the member who connected it. A read-only
+member can approve only read access. A patch operator or an owner can also approve
+patching and organizing hosts. If a member's [role](/docs/account-billing/roles/) is
+lowered later, the app's write calls are refused with the error code
+`role_not_allowed`. Reads keep working.
 
 ## Change what an app can do
 
