@@ -41,15 +41,20 @@ this page explains what they do.
 ## Download, verify, and install
 
 The commands on the **Install Agent** page do three things: download the
-installer, check its signature, and run it only if the check passes.
+installer into a new folder under `C:\Windows\Temp`, check its signature, and
+run it only if the check passes. A new folder is used each time so that the file
+that is checked is the file that was just downloaded.
 
 ```powershell
 $expectedPublisher = 'PUBLISHER_FROM_THE_INSTALL_AGENT_PAGE'
-Invoke-WebRequest -Uri 'https://github.com/sysward/windows-agent-source/releases/latest/download/install-sysward.ps1' -OutFile .\install-sysward.ps1
-$signature = Get-AuthenticodeSignature -FilePath .\install-sysward.ps1
+$folder = Join-Path $env:SystemRoot ('Temp\sysward-' + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $folder | Out-Null
+$installer = Join-Path $folder 'install-sysward.ps1'
+Invoke-WebRequest -Uri 'https://github.com/sysward/windows-agent-source/releases/latest/download/install-sysward.ps1' -OutFile $installer
+$signature = Get-AuthenticodeSignature -FilePath $installer
 if ($signature.Status -eq 'Valid' -and $signature.TimeStamperCertificate -and $signature.SignerCertificate.Subject -ceq $expectedPublisher) {
     $env:SYSWARD_API_KEY = 'YOUR_API_KEY'
-    powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install-sysward.ps1 -ServerUrl 'https://sysward.com'
+    powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $installer -ServerUrl 'https://sysward.com'
 } else {
     Write-Error 'The installer signature or publisher could not be verified. Do not run it.'
 }
@@ -87,7 +92,7 @@ the same download and signature check, and runs the installer with `-Uninstall`
 only if the check passes:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install-sysward.ps1 -Uninstall
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $installer -Uninstall
 ```
 
 This removes the agent service and the update task. The installer keeps the
