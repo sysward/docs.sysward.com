@@ -51,6 +51,26 @@ you can:
 
 Pick a date and time to schedule the upgrade instead of running it immediately.
 
+#### Homebrew on a Mac
+
+On a Mac, the Pending tab lists the Homebrew formulae and casks (applications)
+that have a newer version. The organization's owner can upgrade them:
+
+* **Upgrade** on a row upgrades that formula or cask.
+* **Upgrade all casks** queues an upgrade for every cask in the list, one job
+  per cask, and leaves formulae alone. The button shows how many casks it
+  covers. Follow the jobs on the **Jobs** tab.
+
+Casks that update themselves, such as most web browsers, are not in the list
+unless Homebrew reports them as outdated. Upgrades on a Mac run now; they
+cannot be scheduled.
+
+#### Third-party applications on Windows
+
+On a Windows host, Chocolatey and WinGet packages with a newer version are
+listed on the Pending tab with the Windows updates. See
+[Windows hosts](/docs/using-sysward/windows/#chocolatey-and-winget).
+
 ### CVE
 
 <a href="/images/agent_cves.png" target=_blank><img src="/images/agent_cves.png" alt="CVEs affecting a single agent" class="img-fluid rounded"/></a>

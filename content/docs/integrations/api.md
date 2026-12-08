@@ -488,6 +488,7 @@ The answer has the same shape, with `dry_run: false` and real job IDs. The reque
 | `upgrade_all` | Every pending update on each host, except held packages and ones already queued. On a Mac: every pending Homebrew update. |
 | `upgrade_packages` | The packages in `packages` (1 to 100 names), where each is a pending update. |
 | `fix_vulnerability` | What fixes the CVE in `cve` on each host. |
+| `upgrade_homebrew_casks` | Every pending Homebrew cask (application) update on each Mac. Formulae are left alone. A host that is not a Mac is skipped with `unsupported_host`. |
 
 Name the targets with `hosts` (1 to 500 host IDs) or `group_id`, never both. Add
 `run_at` (RFC 3339, in the future, at most 366 days ahead) to schedule the jobs
@@ -495,6 +496,11 @@ instead of queueing them now. There is one entry in `results` per host. Packages
 got no job are in `skipped` with a `reason`: `held`, `already_queued`,
 `already_scheduled`, `not_pending`, `unsupported_host`, `shared_identity`, or
 `no_fix`.
+
+On a Windows host, `upgrade_all` includes the pending Chocolatey and WinGet
+upgrades, and `upgrade_packages` takes their names as the Pending tab shows them,
+for example `winget/7zip.7zip`. If the host stopped offering that version since its
+last check-in, the package is skipped with `not_pending`.
 
 A Mac is included for Homebrew upgrades only, and only for a token created by the
 organization's owner (the person who created the organization). It is never

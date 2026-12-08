@@ -195,6 +195,8 @@ Things to know:
   created by the organization's owner (the person who created the organization).
   Anything else on a Mac is skipped as an unsupported host. Apple's own updates are
   requested in the web app.
+- To upgrade every Homebrew cask (application) on one or more Macs and leave formulae
+  alone, ask for a plan of type `upgrade_homebrew_casks`.
 - Scheduling a patch for a later time is not available through MCP. Use the
   [REST API](/docs/integrations/api/) or the web app.
 - A job cannot be undone once the agent on its host has started it. `cancel_job` only

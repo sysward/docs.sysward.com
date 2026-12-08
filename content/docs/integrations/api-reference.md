@@ -1360,6 +1360,7 @@ them for later. Needs the `patch` scope and an `Idempotency-Key` header (see **W
 | `upgrade_all` | Every pending update on each host, except held packages and ones already queued. |
 | `upgrade_packages` | The packages in `packages` (1 to 100 names), where each is a pending update. |
 | `fix_vulnerability` | What fixes `cve` on each host, resolved by the same logic as the web app's "fix this CVE" action. |
+| `upgrade_homebrew_casks` | Every pending Homebrew cask (application) update on each Mac. Formulae are left alone. A host that is not a Mac is reported as `unsupported_host`. |
 
 Targets are `hosts` (1 to 500 host ids, no repeats) or `group_id`, never both and never neither.
 Every host id is checked against your organisation in the transaction that creates the jobs. One
@@ -1413,7 +1414,7 @@ JSON, at most 64 KiB. A field not listed here is rejected.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `type` | string | Required. See `POST /jobs`. One of `upgrade_all`, `upgrade_packages`, `fix_vulnerability`. |
+| `type` | string | Required. See `POST /jobs`. One of `upgrade_all`, `upgrade_packages`, `fix_vulnerability`, `upgrade_homebrew_casks`. |
 | `hosts` | array of integer | Host ids, 1 to 500, no repeats. Use this or `group_id`. At least 1 item. At most 500 items. Each at least 1. No repeats. |
 | `group_id` | integer | Every host of this group. Use this or `hosts`. Minimum 1. |
 | `packages` | array of string | Package names, 1 to 100, no repeats. Required for `upgrade_packages`, not allowed otherwise. At least 1 item. At most 100 items. Each at most 256 characters. No repeats. |
