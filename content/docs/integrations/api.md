@@ -138,10 +138,10 @@ same `404`.
 
 | Scope | Operations |
 | --- | --- |
-| `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/export/hosts`, `/export/vulnerabilities`. |
+| `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/rollouts`, `/rollouts/{id}`, `/export/hosts`, `/export/vulnerabilities`. |
 | `patch` | `POST /jobs`, `DELETE /jobs/{id}`, `DELETE /schedules/{id}`. |
 | `manage` | `POST /groups`, `PATCH /groups/{id}`, `DELETE /groups/{id}`, `PUT /hosts/{id}/group`, `POST /hosts/{id}/holds`, `POST /hosts/{id}/holds/release`, `PUT /vulnerabilities/{cve}/acknowledgement`, `DELETE /vulnerabilities/{cve}/acknowledgement`. |
-| `patch` and `manage` | `PUT /groups/{id}/policy`, `DELETE /groups/{id}/policy`. See [Patch policies](#patch-policies). |
+| `patch` and `manage` | `PUT /groups/{id}/policy`, `DELETE /groups/{id}/policy`. See [Patch policies](#patch-policies). Also `POST /rollouts`, `PUT /rollouts/{id}`, `DELETE /rollouts/{id}`, `POST /rollouts/{id}/resume`. See [Rollouts](#rollouts). |
 
 `GET /openapi.json` is the one operation that needs no token. Every write is made in
 one transaction (all of it happens or none of it does) and is recorded in your
@@ -643,6 +643,67 @@ switched on, or remove a policy. These requests are refused with `403` and the c
 - deleting a group that has a policy
 
 Deleting a group deletes its policy, and the audit log records both.
+
+## Rollouts
+
+A [rollout](/docs/using-sysward/rollouts/) patches groups one after another.
+
+| Operation | Scope | What it does |
+| --- | --- | --- |
+| `GET /rollouts` | `read` | Lists the rollouts by name, with their groups in order. There are at most 50, so the list is not paged. |
+| `GET /rollouts/{id}` | `read` | Returns a rollout with what each group is doing or waiting for. A stopped rollout says why, with the failed jobs in `stopped.failures`. |
+| `POST /rollouts` | `patch` and `manage` | Creates a rollout. It answers `201`. |
+| `PUT /rollouts/{id}` | `patch` and `manage` | Replaces the rollout's name, settings, and groups. |
+| `DELETE /rollouts/{id}` | `patch` and `manage` | Removes the rollout. It answers `204`. |
+| `POST /rollouts/{id}/resume` | `patch` and `manage` | Resumes a stopped rollout. The request has no body. A rollout that is not stopped gets `409` with the code `conflict`. |
+
+Creating, changing, deleting, and resuming need a token with **both** the `patch` and
+`manage` scopes. A token with only one of them is refused with `403`.
+
+`POST` and `PUT` need all five fields:
+
+| Field | Value |
+| --- | --- |
+| `name` | 1 to 100 characters. |
+| `enabled` | `true` or `false`. A rollout that is off is kept and holds nothing back. |
+| `wait_minutes` | From 0 to 43200 (30 days). |
+| `max_failed_jobs` | From 0 to 10000. More failed jobs than this in a group stops the rollout. |
+| `groups` | The group IDs in the order they are patched, from 2 to 20. A group can be in one rollout only. |
+
+A group that does not exist and a group of another organization are refused with the
+same `400`. An organization can have 50 rollouts.
+
+```bash
+curl -sS -X POST "https://sysward.com/api/v2/rollouts" \
+  -H "Authorization: Bearer $SYSWARD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Staging then production", "enabled": true, "wait_minutes": 1440, "max_failed_jobs": 0, "groups": [9, 7]}'
+```
+
+The response:
+
+```json
+{
+  "id": 3,
+  "name": "Staging then production",
+  "enabled": true,
+  "wait_minutes": 1440,
+  "max_failed_jobs": 0,
+  "stopped": null,
+  "stages": [
+    {"position": 0, "group_id": 9, "group_name": "Staging", "policy": null, "state": "first", "after_group_id": null,
+     "pending_jobs": 0, "failed_jobs": 0, "ready_at": null, "next_window": null, "last_run": null},
+    {"position": 1, "group_id": 7, "group_name": "Production", "policy": null, "state": "waiting_policy", "after_group_id": 9,
+     "pending_jobs": 0, "failed_jobs": 0, "ready_at": null, "next_window": null, "last_run": null}
+  ],
+  "updated_at": "2026-12-08T10:00:00Z"
+}
+```
+
+Each stage's `state` is one of `first`, `released`, `ready`, `waiting_run`,
+`waiting_jobs`, `waiting_policy`, `no_policy`, `failed`, `stopped`, or `off`. They
+match the lines on the Rollouts page. `GET /groups/{id}/policy` also returns
+`rollout`, the group's place in a rollout, or `null`.
 
 ## On the appliance
 
