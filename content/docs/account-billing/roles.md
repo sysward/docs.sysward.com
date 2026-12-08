@@ -41,9 +41,8 @@ removed.
 
 ## Existing members
 
-When roles were introduced, every existing member became a patch operator. They keep
-what they could do before, except removing other members and changing organization
-settings. Those are now for owners.
+When roles were introduced, every existing member became a patch operator, so they
+keep patching as before. Member management and organization settings are for owners.
 
 ## Choose a role when you invite someone
 
