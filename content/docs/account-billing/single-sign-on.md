@@ -79,8 +79,9 @@ A member signs in in one of two ways:
 
 - On the sign-in page, choose **Use single sign-on**, enter your organization's
   sign-in name, and sign in at your provider.
-- Open the sign-in address, `https://<address>/sso/<sign-in name>`, directly. You can
-  bookmark it.
+- Open the sign-in address, `https://<address>/sso/<sign-in name>`. The sign-in page
+  opens with the sign-in name filled in. Choose **Continue with single sign-on**. You
+  can bookmark the address or add it to your identity provider's app list.
 
 SysWard decides who gets in in this order:
 
