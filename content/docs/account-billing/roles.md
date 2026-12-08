@@ -25,6 +25,7 @@ in the organization.
 | Change your own profile (password, two-factor authentication, email preferences) | Yes | Yes | Yes |
 | Upgrade packages, schedule upgrades, and cancel jobs and schedules | Yes | Yes | No |
 | Create and delete groups, and move hosts between groups | Yes | Yes | No |
+| Add hosts (see the install command and the agent API key) | Yes | Yes | No |
 | Delete hosts | Yes | Yes | No |
 | Hold and release packages | Yes | Yes | No |
 | Acknowledge vulnerabilities | Yes | Yes | No |

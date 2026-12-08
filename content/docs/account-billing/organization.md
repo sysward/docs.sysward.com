@@ -21,7 +21,9 @@ The **Organization Settings** page controls organization-wide options:
 
 - **Organization name** — the name shown across the app and in your browser tab.
 - **Webhook URL** — a Slack or Discord webhook that SysWard posts notifications
-  to.
+  to. Use the `https` address your chat service gives you. On the hosted service
+  the address must be on a public host. An appliance can also post to a chat
+  server on your own network.
 - **Agent dead timeout** — how long a host can go without checking in before
   it's counted as a *dead* agent on the [dashboard](/docs/using-sysward/dashboard/).
 

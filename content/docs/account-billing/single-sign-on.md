@@ -114,6 +114,22 @@ An owner connects their account when they choose to:
 Until you do this, you sign in with your password. A member that single sign-on
 created and that you later made an owner needs no extra step.
 
+After you connect your account, whoever manages your identity provider can sign in
+as you.
+
+## Members matched by email address
+
+A member who already had a SysWard account is matched to the identity provider by
+email address the first time they use single sign-on. A session that starts this way
+has three limits until the member connects the account themselves:
+
+- It cannot turn two-factor authentication on or off. Sign in with your password to
+  do that.
+- It cannot connect the account to single sign-on. Sign in with your password, then
+  click **Connect my account**.
+- It ends if the member is made an owner. An owner signs in with a password, or
+  through single sign-on after connecting their own account.
+
 ## Group mappings
 
 When you add at least one group mapping, SysWard sets a member's role at every
