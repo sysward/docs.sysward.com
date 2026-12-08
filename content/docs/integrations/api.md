@@ -141,6 +141,7 @@ same `404`.
 | `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/export/hosts`, `/export/vulnerabilities`. |
 | `patch` | `POST /jobs`, `DELETE /jobs/{id}`, `DELETE /schedules/{id}`. |
 | `manage` | `POST /groups`, `PATCH /groups/{id}`, `DELETE /groups/{id}`, `PUT /hosts/{id}/group`, `POST /hosts/{id}/holds`, `POST /hosts/{id}/holds/release`, `PUT /vulnerabilities/{cve}/acknowledgement`, `DELETE /vulnerabilities/{cve}/acknowledgement`. |
+| `patch` and `manage` | `PUT /groups/{id}/policy`, `DELETE /groups/{id}/policy`. See [Patch policies](#patch-policies). |
 
 `GET /openapi.json` is the one operation that needs no token. Every write is made in
 one transaction (all of it happens or none of it does) and is recorded in your
@@ -584,6 +585,44 @@ curl -sS -X PUT "https://sysward.com/api/v2/vulnerabilities/CVE-2024-6387/acknow
 
 Recording the decision a CVE already has is a success with `changed: false`. To bring a
 CVE back into the open lists, send `DELETE` to the same path, which answers `204`.
+
+## Patch policies
+
+A [patch policy](/docs/using-sysward/patch-policies/) patches a group automatically
+in a weekly maintenance window. A group has at most one.
+
+| Operation | Scope | What it does |
+| --- | --- | --- |
+| `GET /groups/{id}/policy` | `read` | Returns `policy` (or `null`), `current_window`, `next_window`, and `runs`. |
+| `GET /groups/{id}/policy/preview?updates=security` | `read` | Shows what a window opened now would queue. `updates` is `security` or `all`. |
+| `PUT /groups/{id}/policy` | `patch` and `manage` | Replaces the policy. |
+| `DELETE /groups/{id}/policy` | `patch` and `manage` | Removes the policy. It answers `204`, also when there was no policy. |
+
+`PUT` and `DELETE` need a token with **both** the `patch` and `manage` scopes. A token
+with only one of them is refused with `403`.
+
+`PUT` replaces the whole policy, so the body needs all six fields:
+
+| Field | Value |
+| --- | --- |
+| `enabled` | `true` or `false`. |
+| `updates` | `security` or `all`. |
+| `days` | An array of `sun`, `mon`, `tue`, `wed`, `thu`, `fri`, `sat`. |
+| `start` | The start time as `HH:MM`. |
+| `duration_minutes` | From 30 to 1440. |
+| `timezone` | An IANA name such as `Europe/London`. |
+
+```bash
+curl -sS -X PUT "https://sysward.com/api/v2/groups/7/policy" \
+  -H "Authorization: Bearer $SYSWARD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"enabled": true, "updates": "security", "days": ["tue", "sat"], "start": "02:00", "duration_minutes": 120, "timezone": "Europe/London"}'
+```
+
+A token with `manage` but not `patch` cannot move a host into a group whose policy is
+switched on, and cannot release a package hold on a host in such a group. Both are
+refused with `403`, because either would make the policy patch something the token
+itself may not patch.
 
 ## On the appliance
 
