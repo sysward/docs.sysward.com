@@ -39,8 +39,9 @@ Find rollouts under **Fleet**, in **Rollouts**.
 
 1. Open **Rollouts** and click **New rollout**.
 2. Enter a **Name**, up to 100 characters.
-3. Under **Groups, in the order they are patched**, use **Add a group** to choose the
-   groups. Use **Up**, **Down**, and **Remove** to put them in order.
+3. Under **Groups, in the order they are patched**, choose a group in **Group to add**
+   and click **Add**. Repeat for each group. Use **Up**, **Down**, and **Remove** to
+   put them in order. Groups that are already in another rollout are not listed.
 4. Under **Wait between groups**, set **Wait** and its **Unit** (minutes, hours, or
    days). A group is patched only this long after the group before it finished its
    window. The wait can be from none to 30 days.
@@ -59,16 +60,22 @@ To change a rollout, click **Edit** on it. The form is the same.
 The first group is patched in its own window, as it was before. A rollout never holds
 it back.
 
-Each later group is patched in its own next window, and only when all of these are
-true:
+Each later group is patched in its own window, and only when all of these are true:
 
-- The group before it has finished a window.
-- All the jobs from that window have finished.
+- The group before it has finished a window since this group was last patched.
+- All the jobs from that window have finished. If the group before it has had several
+  windows since this group was last patched, this covers all of them.
 - The wait has passed since that window ended.
 - The rollout is not stopped.
 
 Until then, the group's hosts are left alone, even while its window is open. Each group
-still uses its own days, start time, and length.
+still uses its own days, start time, and length. If the group's window is already open
+when the last of these becomes true, its hosts are patched as they check in. Otherwise
+they are patched in the next window.
+
+Only windows that ended after the rollout took its present shape count. A rollout
+starts afresh when you create it, change its groups or their order, or switch it on:
+a later group then waits for a new window of the group before it.
 
 ## What the page says about each group
 
@@ -80,7 +87,7 @@ not run yet**), and one of these lines:
 | --- | --- |
 | Patched in its own window. | The first group. It is never held back. |
 | Being patched now. | The group's open window is being used. |
-| Will be patched in its next window. It starts *date and time*. | The group is ready. Its next window is used. |
+| Ready to be patched: at once if its window is open now, otherwise when the next one opens, *date and time*. | The group is ready. Hosts are patched as they check in if the window is open. Otherwise the next window is used. |
 | Waiting until *date and time*. | The group before it has finished, and the wait is not over yet. |
 | Waiting for *group* to be patched. | The group before it has not finished a window yet. |
 | Waiting for *n* jobs in *group* to finish. | The group before it has jobs that have not reported back. |
@@ -99,12 +106,19 @@ A rollout stops when more jobs failed in the group before than **Failed jobs all
 before it stops**.
 
 - Upgrade jobs and restart jobs count as failures. Cancelled jobs do not.
+- Failed jobs are counted over every window of the group before since the later group
+  was last patched, so a clean window does not hide an earlier one that failed.
 - A job whose host never comes back has not finished, so it holds the rollout, and the
   page says which group is waiting for how many jobs. The rollout waits until someone
-  cancels the job.
+  cancels the job. Jobs of a host that was deleted are not waited for.
 - The stop is recorded when the next group's window opens. Before that, the page
   already shows the failed jobs and says the rollout will stop.
-- While a rollout is stopped, no later group is patched, whatever its window.
+- While a rollout is stopped, no later group is patched, whatever its window. A group
+  that had started its window when the rollout stopped patches no more hosts in it. A
+  host that was already patched in that window still gets the restart its policy asks
+  for.
+- A stopped rollout stays stopped when you edit it, switch it off and on, or change
+  the order of its groups. Only **Resume** starts it again.
 - The first group keeps its windows while the rollout is stopped, so you can see a fix
   work there.
 
@@ -117,27 +131,33 @@ rollouts.
 ## Resume a stopped rollout
 
 Look at the failed jobs first, then click **Resume**. Resuming accepts
-the failures that stopped the rollout, so the same failures do not stop it again. The
-next group is patched at its next window.
+the failures that stopped the rollout, so the same failures do not stop it again. A job
+that fails in a later window of the same group stops the rollout again. The next group
+is patched in its window: at once if that window is open now, otherwise when the next
+one opens. Jobs that have not reported back still hold it.
 
 Owners and patch operators can resume a rollout. See [Roles](/docs/account-billing/roles/).
 
 ## Switch a rollout off
 
 Edit the rollout, switch off **Rollout switched on**, and save. SysWard keeps the
-rollout, and it holds nothing back. Each group's patch policy runs on its own again.
-Switch it on again to go back to the order.
+rollout, and it holds nothing back. Each group's patch policy runs on its own again,
+including groups that were being held. Switch it on again to go back to the order: each
+later group then waits for a new window of the group before it.
 
 ## Remove a group or a rollout
 
 To take a group out of a rollout, click **Edit**, click **Remove** beside the group,
-and save. A rollout needs at least 2 groups. Deleting a group removes it from its
-rollout, and the groups that remain keep their order.
+and save. A rollout needs at least 2 groups. A group that is in a rollout cannot be
+deleted: take it out of the rollout first. The Groups page and the API say which
+rollout the group is in.
 
 Click **Delete** on a rollout to remove it. Its groups keep their patch policies, which
 then run on their own windows without waiting for each other. A group that was held
-back is patched at its next window. Neither action cancels jobs that are already
-queued.
+back is patched in its window: at once if that window is open now, otherwise in the
+next one. This also applies when the rollout is stopped, so look at a stopped rollout's
+failed jobs before you delete it or take a held group out. Neither action cancels jobs
+that are already queued.
 
 ## The audit log
 

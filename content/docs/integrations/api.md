@@ -201,7 +201,7 @@ Every error is `application/problem+json`
 
 Send your own `X-Request-Id` (up to 64 letters, digits, `.`, `_`, or `-`) to have it
 echoed back. A `409` for a group name that is taken also carries `group_id` (the
-group that has the name), and `group_not_empty` carries `host_count`.
+group that has the name), and `group_not_empty` carries `host_count`, and `group_in_rollout` carries `rollout_id`.
 
 | Status | `code` | Meaning |
 | --- | --- | --- |
@@ -217,6 +217,7 @@ group that has the name), and `group_not_empty` carries `host_count`.
 | 405 | `method_not_allowed` | The method is not allowed on that path. |
 | 409 | `conflict` | A group name is taken by another group (`group_id` names it). |
 | 409 | `group_not_empty` | A group that still has hosts cannot be deleted (`host_count`). |
+| 409 | `group_in_rollout` | A group that is in a rollout cannot be deleted. Take it out of the rollout first (`rollout_id` names it). |
 | 409 | `idempotency_key_reused` | The `Idempotency-Key` was already used with a different request. |
 | 409 | `job_already_finished` | The job has finished and cannot be cancelled. |
 | 409 | `job_not_cancellable` | A queued hold or release job, or a restart, cannot be cancelled. |
