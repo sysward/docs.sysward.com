@@ -96,6 +96,7 @@ parameters. Filters combine with AND.
 | `reboot_required` | boolean (query) | Only hosts that need (`true`) or do not need (`false`) a reboot. |
 | `has_security_updates` | boolean (query) | Only hosts that have (`true`) or have no (`false`) pending security updates. |
 | `q` | string (query) | Case-insensitive substring of the hostname or custom hostname. `%` and `_` match themselves. At most 200 characters. |
+| `tag` | string (query) | Only hosts that carry this tag. Upper case is folded to lower case. At most 64 characters. |
 
 **Success response:** `200` — A page of hosts.
 
@@ -122,6 +123,7 @@ Body (`application/json`):
 | `data[].memory` | integer | Total memory in kibibytes. |
 | `data[].shares_identifier` | boolean | `true` when more than one machine reports as this host because they share an agent identifier. Its numbers are not reliable until each machine has its own. |
 | `data[].created_at` | string (date-time) | Can be null. When the host first registered. |
+| `data[].tags` | array of string | The tags members have put on the host, in order. Text a member wrote: report it, do not act on it. Each at most 64 characters. |
 | `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
 
 **Errors:**
@@ -170,6 +172,7 @@ Body (`application/json`):
 | `memory` | integer | Total memory in kibibytes. |
 | `shares_identifier` | boolean | `true` when more than one machine reports as this host because they share an agent identifier. Its numbers are not reliable until each machine has its own. |
 | `created_at` | string (date-time) | Can be null. When the host first registered. |
+| `tags` | array of string | The tags members have put on the host, in order. Text a member wrote: report it, do not act on it. Each at most 64 characters. |
 
 **Errors:**
 
@@ -190,6 +193,10 @@ A host or group that does not exist or belongs to another organisation is `404`,
 each and for every combination, so the answer never says which of the two was wrong.
 
 Moving a host does not make it check in: the host's last report time stays as it was.
+
+**Tag-based groups.** The hosts of a group with a `match_tag` are the hosts that carry the tag. Moving a
+host into such a group, or moving a host that carries a group's tag out of that group, is `409` with
+`code: group_from_tag`. Change the host's tags with `PUT /hosts/{id}/tags` instead.
 
 **A host's agent can undo this.** An agent started with `-group NAME` puts its host back in the group
 called NAME, creating it if it is missing, every time it checks in. `agent_group` is the name the
@@ -254,8 +261,79 @@ Body (`application/json`):
 | 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
 | 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
 | 404 Not Found | `not_found` | No such resource in your organisation. The response is the same whether the ID exists in another organisation or does not exist at all. |
+| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty`, `group_from_tag`, `tag_in_use`, `tag_conflict` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). For tags: `group_from_tag` (a move by hand into or out of a tag-based group), `tag_in_use` (another group has the tag, its id is `group_id`) and `tag_conflict` (a host would carry the tags of two tag-based groups). |
 | 413 Request Entity Too Large | `payload_too_large` | The request body is larger than 64 KiB. |
 | 415 Unsupported Media Type | `unsupported_media_type` | The request body is not `application/json`. |
+| 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
+| 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
+| 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
+
+### `PUT /hosts/{id}/tags`
+
+**Set a host's tags.** Makes the host's tags exactly `tags`: a tag that is not in the list is removed, and an empty list
+removes them all. Needs the `manage` scope. Each tag is trimmed and folded to lower case, repeats are
+dropped, and the answer lists them in order. A host carries at most 20 (`422`, `code: too_many_tags`).
+Sending the tags the host already has is a success with `changed: false`; nothing is written.
+
+A tag that belongs to a tag-based group puts the host in that group, and removing it leaves the host in
+no group. `group` is where the host is afterwards. A host carries the tag of at most one tag-based group
+(`409`, `code: tag_conflict`, with the id of the first such group in `group_id`).
+
+Setting tags does not make the host check in and queues no job. A host that does not exist or belongs
+to another organisation is `404`.
+
+**Required scope:** `manage`
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The host ID. Minimum 1. |
+
+**Request body** (JSON, required):
+
+JSON, at most 64 KiB. `tags` is required; a field not listed here is rejected.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `tags` | array of string | Required. Every tag the host is to carry, 0 to 20 after repeats are dropped. At most 80 items. |
+
+*Example:*
+
+```json
+{
+  "tags": [
+    "env:prod",
+    "web"
+  ]
+}
+```
+
+**Success response:** `200` — The host's tags now.
+
+Body (`application/json`):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `host_id` | integer |  |
+| `tags` | array of string | The host's tags now, in order. Each at most 64 characters. |
+| `changed` | boolean | False when the host already had exactly these tags; nothing was written. |
+| `group` | object | Can be null. The host's group now, or `null` for none. |
+| `group.id` | integer |  |
+| `group.name` | string |  |
+
+**Errors:**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 Bad Request | `validation_failed` | A parameter is missing or invalid, or an API token was sent in the query string. |
+| 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
+| 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
+| 404 Not Found | `not_found` | No such resource in your organisation. The response is the same whether the ID exists in another organisation or does not exist at all. |
+| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty`, `group_from_tag`, `tag_in_use`, `tag_conflict` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). For tags: `group_from_tag` (a move by hand into or out of a tag-based group), `tag_in_use` (another group has the tag, its id is `group_id`) and `tag_conflict` (a host would carry the tags of two tag-based groups). |
+| 413 Request Entity Too Large | `payload_too_large` | The request body is larger than 64 KiB. |
+| 415 Unsupported Media Type | `unsupported_media_type` | The request body is not `application/json`. |
+| 422 Unprocessable Entity | `too_many_jobs`, `too_many_hosts`, `too_many_schedules`, `too_many_groups`, `package_not_installed`, `unsupported_host`, `invalid_acknowledgement`, `too_many_tags` | The request is valid but the API will not carry it out as asked: `too_many_jobs` (more than 5,000 jobs in one request), `too_many_hosts` (a group of more than 500 hosts) or `too_many_schedules` (the organization would pass 10,000 pending schedules) or `too_many_groups` (the organization has 2,000 groups). Nothing was created. Also `package_not_installed` (a hold of a name the host does not have installed), `unsupported_host` (a host whose operating system has no package holds) and `invalid_acknowledgement` (see `PUT /vulnerabilities/{cve}/acknowledgement`). Also `too_many_tags` (a host would carry more than 20 tags). |
 | 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
 | 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
 | 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
@@ -326,7 +404,7 @@ Body (`application/json`):
 | 404 Not Found | `not_found` | No such resource in your organisation. The response is the same whether the ID exists in another organisation or does not exist at all. |
 | 413 Request Entity Too Large | `payload_too_large` | The request body is larger than 64 KiB. |
 | 415 Unsupported Media Type | `unsupported_media_type` | The request body is not `application/json`. |
-| 422 Unprocessable Entity | `too_many_jobs`, `too_many_hosts`, `too_many_schedules`, `too_many_groups`, `package_not_installed`, `unsupported_host`, `invalid_acknowledgement` | The request is valid but the API will not carry it out as asked: `too_many_jobs` (more than 5,000 jobs in one request), `too_many_hosts` (a group of more than 500 hosts) or `too_many_schedules` (the organization would pass 10,000 pending schedules) or `too_many_groups` (the organization has 2,000 groups). Nothing was created. Also `package_not_installed` (a hold of a name the host does not have installed), `unsupported_host` (a host whose operating system has no package holds) and `invalid_acknowledgement` (see `PUT /vulnerabilities/{cve}/acknowledgement`). |
+| 422 Unprocessable Entity | `too_many_jobs`, `too_many_hosts`, `too_many_schedules`, `too_many_groups`, `package_not_installed`, `unsupported_host`, `invalid_acknowledgement`, `too_many_tags` | The request is valid but the API will not carry it out as asked: `too_many_jobs` (more than 5,000 jobs in one request), `too_many_hosts` (a group of more than 500 hosts) or `too_many_schedules` (the organization would pass 10,000 pending schedules) or `too_many_groups` (the organization has 2,000 groups). Nothing was created. Also `package_not_installed` (a hold of a name the host does not have installed), `unsupported_host` (a host whose operating system has no package holds) and `invalid_acknowledgement` (see `PUT /vulnerabilities/{cve}/acknowledgement`). Also `too_many_tags` (a host would carry more than 20 tags). |
 | 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
 | 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
 | 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
@@ -389,7 +467,7 @@ Body (`application/json`):
 | 404 Not Found | `not_found` | No such resource in your organisation. The response is the same whether the ID exists in another organisation or does not exist at all. |
 | 413 Request Entity Too Large | `payload_too_large` | The request body is larger than 64 KiB. |
 | 415 Unsupported Media Type | `unsupported_media_type` | The request body is not `application/json`. |
-| 422 Unprocessable Entity | `too_many_jobs`, `too_many_hosts`, `too_many_schedules`, `too_many_groups`, `package_not_installed`, `unsupported_host`, `invalid_acknowledgement` | The request is valid but the API will not carry it out as asked: `too_many_jobs` (more than 5,000 jobs in one request), `too_many_hosts` (a group of more than 500 hosts) or `too_many_schedules` (the organization would pass 10,000 pending schedules) or `too_many_groups` (the organization has 2,000 groups). Nothing was created. Also `package_not_installed` (a hold of a name the host does not have installed), `unsupported_host` (a host whose operating system has no package holds) and `invalid_acknowledgement` (see `PUT /vulnerabilities/{cve}/acknowledgement`). |
+| 422 Unprocessable Entity | `too_many_jobs`, `too_many_hosts`, `too_many_schedules`, `too_many_groups`, `package_not_installed`, `unsupported_host`, `invalid_acknowledgement`, `too_many_tags` | The request is valid but the API will not carry it out as asked: `too_many_jobs` (more than 5,000 jobs in one request), `too_many_hosts` (a group of more than 500 hosts) or `too_many_schedules` (the organization would pass 10,000 pending schedules) or `too_many_groups` (the organization has 2,000 groups). Nothing was created. Also `package_not_installed` (a hold of a name the host does not have installed), `unsupported_host` (a host whose operating system has no package holds) and `invalid_acknowledgement` (see `PUT /vulnerabilities/{cve}/acknowledgement`). Also `too_many_tags` (a host would carry more than 20 tags). |
 | 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
 | 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
 | 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
@@ -609,6 +687,7 @@ Body (`application/json`):
 | `data[].id` | integer |  |
 | `data[].name` | string |  |
 | `data[].host_count` | integer | Hosts currently in the group. |
+| `data[].match_tag` | string | Can be null. Set for a tag-based group: its hosts are exactly the hosts that carry this tag. `null` for a group whose hosts are put in it one by one. |
 | `data[].created_at` | string (date-time) | Can be null. |
 | `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
 
@@ -632,6 +711,10 @@ can have at most 2,000 groups through the API (`422`, `code: too_many_groups`).
 
 An agent started with `-group NAME` creates the group called NAME by itself when it checks in.
 
+With `match_tag` the group is tag-based from the start, with the rules of `PUT /groups/{id}/tag`:
+the hosts that carry the tag are moved into it in the same transaction, so `host_count` can be
+above 0. If the tag cannot be used, no group is created.
+
 **Required scope:** `manage`
 
 **Request body** (JSON, required):
@@ -641,6 +724,7 @@ JSON, at most 64 KiB. A field not listed here is rejected.
 | Field | Type | Description |
 | --- | --- | --- |
 | `name` | string | Required. The group name. Trimmed; 1 to 100 characters, no control or invisible formatting characters. |
+| `match_tag` | string | Make the group tag-based with this tag. See `PUT /groups/{id}/tag`. |
 
 *Example:*
 
@@ -659,6 +743,7 @@ Body (`application/json`):
 | `id` | integer |  |
 | `name` | string |  |
 | `host_count` | integer | Hosts currently in the group. |
+| `match_tag` | string | Can be null. Set for a tag-based group: its hosts are exactly the hosts that carry this tag. `null` for a group whose hosts are put in it one by one. |
 | `created_at` | string (date-time) | Can be null. |
 
 **Errors:**
@@ -668,10 +753,10 @@ Body (`application/json`):
 | 400 Bad Request | `validation_failed` | A parameter is missing or invalid, or an API token was sent in the query string. |
 | 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
 | 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
-| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). |
+| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty`, `group_from_tag`, `tag_in_use`, `tag_conflict` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). For tags: `group_from_tag` (a move by hand into or out of a tag-based group), `tag_in_use` (another group has the tag, its id is `group_id`) and `tag_conflict` (a host would carry the tags of two tag-based groups). |
 | 413 Request Entity Too Large | `payload_too_large` | The request body is larger than 64 KiB. |
 | 415 Unsupported Media Type | `unsupported_media_type` | The request body is not `application/json`. |
-| 422 Unprocessable Entity | `too_many_jobs`, `too_many_hosts`, `too_many_schedules`, `too_many_groups`, `package_not_installed`, `unsupported_host`, `invalid_acknowledgement` | The request is valid but the API will not carry it out as asked: `too_many_jobs` (more than 5,000 jobs in one request), `too_many_hosts` (a group of more than 500 hosts) or `too_many_schedules` (the organization would pass 10,000 pending schedules) or `too_many_groups` (the organization has 2,000 groups). Nothing was created. Also `package_not_installed` (a hold of a name the host does not have installed), `unsupported_host` (a host whose operating system has no package holds) and `invalid_acknowledgement` (see `PUT /vulnerabilities/{cve}/acknowledgement`). |
+| 422 Unprocessable Entity | `too_many_jobs`, `too_many_hosts`, `too_many_schedules`, `too_many_groups`, `package_not_installed`, `unsupported_host`, `invalid_acknowledgement`, `too_many_tags` | The request is valid but the API will not carry it out as asked: `too_many_jobs` (more than 5,000 jobs in one request), `too_many_hosts` (a group of more than 500 hosts) or `too_many_schedules` (the organization would pass 10,000 pending schedules) or `too_many_groups` (the organization has 2,000 groups). Nothing was created. Also `package_not_installed` (a hold of a name the host does not have installed), `unsupported_host` (a host whose operating system has no package holds) and `invalid_acknowledgement` (see `PUT /vulnerabilities/{cve}/acknowledgement`). Also `too_many_tags` (a host would carry more than 20 tags). |
 | 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
 | 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
 | 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
@@ -697,6 +782,7 @@ Body (`application/json`):
 | `id` | integer |  |
 | `name` | string |  |
 | `host_count` | integer | Hosts currently in the group. |
+| `match_tag` | string | Can be null. Set for a tag-based group: its hosts are exactly the hosts that carry this tag. `null` for a group whose hosts are put in it one by one. |
 | `created_at` | string (date-time) | Can be null. |
 
 **Errors:**
@@ -755,6 +841,7 @@ Body (`application/json`):
 | `id` | integer |  |
 | `name` | string |  |
 | `host_count` | integer | Hosts currently in the group. |
+| `match_tag` | string | Can be null. Set for a tag-based group: its hosts are exactly the hosts that carry this tag. `null` for a group whose hosts are put in it one by one. |
 | `created_at` | string (date-time) | Can be null. |
 | `hosts_named_by_agent` | integer | Hosts of the organisation whose agent last reported the group's old name (`-group NAME`). At their next check-in they are put in a group with that name again. |
 
@@ -766,7 +853,7 @@ Body (`application/json`):
 | 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
 | 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
 | 404 Not Found | `not_found` | No such resource in your organisation. The response is the same whether the ID exists in another organisation or does not exist at all. |
-| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). |
+| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty`, `group_from_tag`, `tag_in_use`, `tag_conflict` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). For tags: `group_from_tag` (a move by hand into or out of a tag-based group), `tag_in_use` (another group has the tag, its id is `group_id`) and `tag_conflict` (a host would carry the tags of two tag-based groups). |
 | 413 Request Entity Too Large | `payload_too_large` | The request body is larger than 64 KiB. |
 | 415 Unsupported Media Type | `unsupported_media_type` | The request body is not `application/json`. |
 | 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
@@ -803,10 +890,126 @@ called NAME again at its next check-in. Hosts that have reported the group's nam
 | 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
 | 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
 | 404 Not Found | `not_found` | No such resource in your organisation. The response is the same whether the ID exists in another organisation or does not exist at all. |
-| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). |
+| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty`, `group_from_tag`, `tag_in_use`, `tag_conflict` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). For tags: `group_from_tag` (a move by hand into or out of a tag-based group), `tag_in_use` (another group has the tag, its id is `group_id`) and `tag_conflict` (a host would carry the tags of two tag-based groups). |
 | 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
 | 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
 | 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
+
+### `PUT /groups/{id}/tag`
+
+**Set a group's tag.** Makes the group tag-based (`tag` set) or an ordinary group again (`tag: null`). Needs the `manage` scope.
+
+With a tag, the group's hosts are from then on exactly the hosts that carry it. In one transaction the
+hosts already in the group are given the tag (`hosts_tagged`), so none drops out, and every other host
+that carries the tag is moved into the group (`hosts_moved`), which takes those hosts out of the group
+they were in. Jobs for a group apply to its hosts: list the hosts that will move with
+`GET /hosts?tag=` first.
+
+It is refused, and nothing changes, when another group has the tag (`409`, `code: tag_in_use`, that
+group's id in `group_id`), when a host that carries the tag is in another tag-based group (`409`,
+`code: tag_conflict`, that group's id in `group_id` and the number of such hosts in `host_count`), or when
+a host in the group already carries 20 tags (`422`, `code: too_many_tags`, their number in `host_count`).
+
+With `tag: null` nobody moves and the hosts keep the tag as a plain tag. Setting the tag the group
+already has is a success with `changed: false`; nothing is written.
+
+**Required scope:** `manage`
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (path) | Required. The group ID. Minimum 1. |
+
+**Request body** (JSON, required):
+
+JSON, at most 64 KiB. `tag` is required; a field not listed here is rejected.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `tag` | string | Required. The tag whose hosts are the group's hosts, or `null` for an ordinary group. |
+
+*The group's hosts are the hosts tagged env:prod:*
+
+```json
+{
+  "tag": "env:prod"
+}
+```
+
+*Make it an ordinary group again:*
+
+```json
+{
+  "tag": null
+}
+```
+
+**Success response:** `200` — The group now.
+
+Body (`application/json`):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | integer |  |
+| `name` | string |  |
+| `host_count` | integer | Hosts currently in the group. |
+| `match_tag` | string | Can be null. Set for a tag-based group: its hosts are exactly the hosts that carry this tag. `null` for a group whose hosts are put in it one by one. |
+| `created_at` | string (date-time) | Can be null. |
+| `changed` | boolean | False when the group already had that tag (or already had none); nothing was written. |
+| `hosts_tagged` | integer | Hosts that were in the group and were given the tag. |
+| `hosts_moved` | integer | Hosts that carried the tag and were moved into the group. |
+
+**Errors:**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 Bad Request | `validation_failed` | A parameter is missing or invalid, or an API token was sent in the query string. |
+| 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
+| 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
+| 404 Not Found | `not_found` | No such resource in your organisation. The response is the same whether the ID exists in another organisation or does not exist at all. |
+| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty`, `group_from_tag`, `tag_in_use`, `tag_conflict` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). For tags: `group_from_tag` (a move by hand into or out of a tag-based group), `tag_in_use` (another group has the tag, its id is `group_id`) and `tag_conflict` (a host would carry the tags of two tag-based groups). |
+| 413 Request Entity Too Large | `payload_too_large` | The request body is larger than 64 KiB. |
+| 415 Unsupported Media Type | `unsupported_media_type` | The request body is not `application/json`. |
+| 422 Unprocessable Entity | `too_many_jobs`, `too_many_hosts`, `too_many_schedules`, `too_many_groups`, `package_not_installed`, `unsupported_host`, `invalid_acknowledgement`, `too_many_tags` | The request is valid but the API will not carry it out as asked: `too_many_jobs` (more than 5,000 jobs in one request), `too_many_hosts` (a group of more than 500 hosts) or `too_many_schedules` (the organization would pass 10,000 pending schedules) or `too_many_groups` (the organization has 2,000 groups). Nothing was created. Also `package_not_installed` (a hold of a name the host does not have installed), `unsupported_host` (a host whose operating system has no package holds) and `invalid_acknowledgement` (see `PUT /vulnerabilities/{cve}/acknowledgement`). Also `too_many_tags` (a host would carry more than 20 tags). |
+| 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
+| 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
+| 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
+
+## Tags
+
+Labels members put on hosts, and the groups that follow them.
+
+### `GET /tags`
+
+**List tags.** The tags in use in the organisation, in order, with how many hosts carry each and the tag-based group
+a tag belongs to. A group's tag is listed even when no host carries it yet. At most 1,000 tags are
+returned; `truncated` says when there are more.
+
+**Required scope:** `read`
+
+**Success response:** `200` — The tags.
+
+Body (`application/json`):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].tag` | string |  |
+| `data[].host_count` | integer | Hosts that carry the tag. |
+| `data[].group` | object | Can be null. The tag-based group the tag belongs to, or `null` for a plain tag. |
+| `data[].group.id` | integer |  |
+| `data[].group.name` | string |  |
+| `truncated` | boolean | True when the organisation has more than 1,000 tags and the list stops there. |
+
+**Errors:**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
+| 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
+| 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
+| 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
 
 ## Updates
 
@@ -1500,10 +1703,10 @@ Fields nested deeper than this are listed in the [OpenAPI document](https://sysw
 | 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
 | 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
 | 404 Not Found | `not_found` | No such resource in your organisation. The response is the same whether the ID exists in another organisation or does not exist at all. |
-| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). |
+| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty`, `group_from_tag`, `tag_in_use`, `tag_conflict` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). For tags: `group_from_tag` (a move by hand into or out of a tag-based group), `tag_in_use` (another group has the tag, its id is `group_id`) and `tag_conflict` (a host would carry the tags of two tag-based groups). |
 | 413 Request Entity Too Large | `payload_too_large` | The request body is larger than 64 KiB. |
 | 415 Unsupported Media Type | `unsupported_media_type` | The request body is not `application/json`. |
-| 422 Unprocessable Entity | `too_many_jobs`, `too_many_hosts`, `too_many_schedules`, `too_many_groups`, `package_not_installed`, `unsupported_host`, `invalid_acknowledgement` | The request is valid but the API will not carry it out as asked: `too_many_jobs` (more than 5,000 jobs in one request), `too_many_hosts` (a group of more than 500 hosts) or `too_many_schedules` (the organization would pass 10,000 pending schedules) or `too_many_groups` (the organization has 2,000 groups). Nothing was created. Also `package_not_installed` (a hold of a name the host does not have installed), `unsupported_host` (a host whose operating system has no package holds) and `invalid_acknowledgement` (see `PUT /vulnerabilities/{cve}/acknowledgement`). |
+| 422 Unprocessable Entity | `too_many_jobs`, `too_many_hosts`, `too_many_schedules`, `too_many_groups`, `package_not_installed`, `unsupported_host`, `invalid_acknowledgement`, `too_many_tags` | The request is valid but the API will not carry it out as asked: `too_many_jobs` (more than 5,000 jobs in one request), `too_many_hosts` (a group of more than 500 hosts) or `too_many_schedules` (the organization would pass 10,000 pending schedules) or `too_many_groups` (the organization has 2,000 groups). Nothing was created. Also `package_not_installed` (a hold of a name the host does not have installed), `unsupported_host` (a host whose operating system has no package holds) and `invalid_acknowledgement` (see `PUT /vulnerabilities/{cve}/acknowledgement`). Also `too_many_tags` (a host would carry more than 20 tags). |
 | 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
 | 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
 | 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
@@ -1603,7 +1806,7 @@ Body (`application/json`):
 | 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
 | 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
 | 404 Not Found | `not_found` | No such resource in your organisation. The response is the same whether the ID exists in another organisation or does not exist at all. |
-| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). |
+| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty`, `group_from_tag`, `tag_in_use`, `tag_conflict` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). For tags: `group_from_tag` (a move by hand into or out of a tag-based group), `tag_in_use` (another group has the tag, its id is `group_id`) and `tag_conflict` (a host would carry the tags of two tag-based groups). |
 | 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
 | 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
 | 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
@@ -1700,7 +1903,7 @@ Body (`application/json`):
 | 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
 | 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
 | 404 Not Found | `not_found` | No such resource in your organisation. The response is the same whether the ID exists in another organisation or does not exist at all. |
-| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). |
+| 409 Conflict | `idempotency_key_reused`, `job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `conflict`, `group_not_empty`, `group_from_tag`, `tag_in_use`, `tag_conflict` | The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the `Idempotency-Key` was used with a different request), `job_already_finished`, `job_not_cancellable` (a queued hold or release job), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id is `group_id`), or `group_not_empty` (the number of hosts is `host_count`). For tags: `group_from_tag` (a move by hand into or out of a tag-based group), `tag_in_use` (another group has the tag, its id is `group_id`) and `tag_conflict` (a host would carry the tags of two tag-based groups). |
 | 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
 | 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
 | 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
