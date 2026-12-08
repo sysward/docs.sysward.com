@@ -59,8 +59,8 @@ The card is an Adaptive Card with:
   know its own address.
 
 For `security_updates.pending` the facts are the host, the number of security updates, the
-number of other updates, and the first 10 package names. A `host.offline_bulk` event posts
-one card with the number of hosts and the first 10 names.
+number of other updates, and the first 10 package names. A `host.offline_bulk` or
+`host.online_bulk` event posts one card with the number of hosts and the first 10 names.
 
 Host and package names come from your machines. The card shows them as plain text, so a
 name cannot add links or formatting.
@@ -174,6 +174,10 @@ ServiceNow are not told. Close tickets yourself, or with your own automation.
 A new event is a new ticket. If a host has new security updates twice, you get two
 tickets.
 
+Rarely, one event can create two tickets. If Jira or ServiceNow creates the ticket but
+its answer does not reach SysWard within 10 seconds, SysWard counts the attempt as failed
+and tries again, and the second attempt creates another ticket. Close the extra one.
+
 **Send test** creates a real issue or record with the title `SysWard test alert`. Close
 or delete it afterward.
 
@@ -185,8 +189,7 @@ answered, so check the logs on that side if you need more.
 
 | Category and status | What it usually means | What to do |
 | --- | --- | --- |
-| `refused` | SysWard does not allow the address. It must be `https://` and reach a public address on the hosted service. | Correct the address. |
-| `unreachable` | SysWard could not connect, or the certificate was not valid. | Check the address and the certificate. For a ServiceNow instance or Jira site behind a firewall, allow SysWard to reach it. |
+| `unreachable` | SysWard could not connect, the certificate was not valid, or the name resolves to an address SysWard does not send to (on the hosted service, any private or internal address). | Check the address and the certificate. For a ServiceNow instance or Jira site behind a firewall, allow SysWard to reach it. |
 | `timeout` | The service did not answer within 10 seconds. | SysWard tries again by itself. |
 | `http_error`, `401` or `403` | The credentials or permissions are wrong. The API token or password may be wrong or expired, the Jira account email may not match the token, or the user cannot create records. | Fix the account in Jira or ServiceNow, or edit the destination and enter the credential again. |
 | `http_error`, `404` | The address, the Jira project, or the ServiceNow table was not found. | Check the address, the project key, or the table name. |
@@ -199,4 +202,5 @@ For Teams, a `2xx` answer means the Workflow accepted the card. If nothing appea
 channel, check the Workflow's run history in Teams.
 
 See [Alerts](/docs/integrations/alerts/#failure-categories) for every category and for
-how retries work. After 20 failed deliveries in a row SysWard turns the destination off.
+how retries work. SysWard turns a destination off when 20 deliveries in a row have failed
+and it has been failing for at least 24 hours.

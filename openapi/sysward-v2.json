@@ -2371,7 +2371,7 @@
           "Alerts"
         ],
         "summary": "List alert deliveries",
-        "description": "Each event SysWard sent, or is still trying to send, to a destination. Newest first. Deliveries are\nkept for 30 days.\n\n`status` is `pending` (waiting for its first attempt or a retry, see `next_attempt_at`), `sending`,\n`delivered` or `failed` (given up after five attempts, or refused outright). `http_status` is what the\ndestination answered on the last attempt, when it answered. `error` says why the last attempt failed:\n`refused` (the address is not allowed), `unreachable`, `timeout`, `http_error` (an answer that was not\n2xx: a destination that rejects the credential answers 401 or 403), `bad_secret` (SysWard could not\nread the destination's stored address or secret: enter them again on the Alerts page), `disabled`\n(the destination was turned off) or `internal`. What the destination wrote in its answer is never stored. `ticket` is the key or\nnumber of the ticket a Jira or ServiceNow destination created.\n\n`destination_id` that belongs to another organisation, or to none, gives an empty list.\n",
+        "description": "Each event SysWard sent, or is still trying to send, to a destination. Newest first. Deliveries are\nkept for 30 days.\n\n`status` is `pending` (waiting for its first attempt or a retry, see `next_attempt_at`), `sending`,\n`delivered` or `failed` (given up after five attempts, or not retried at all). `http_status` is what the\ndestination answered on the last attempt, when it answered. `error` says why the last attempt failed:\n`unreachable` (no connection could be made, or the address is not one SysWard sends to), `timeout`,\n`http_error` (an answer that was not\n2xx: a destination that rejects the credential answers 401 or 403), `bad_secret` (SysWard could not\nread the destination's stored address or secret: enter them again on the Alerts page), `disabled`\n(the destination was turned off) or `internal`. What the destination wrote in its answer is never stored. `ticket` is the key or\nnumber of the ticket a Jira or ServiceNow destination created.\n\n`destination_id` that belongs to another organisation, or to none, gives an empty list.\n",
         "parameters": [
           {
             "$ref": "#/components/parameters/Limit"
@@ -4868,7 +4868,6 @@
             "type": "string",
             "nullable": true,
             "enum": [
-              "refused",
               "unreachable",
               "timeout",
               "http_error",

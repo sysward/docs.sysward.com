@@ -65,6 +65,10 @@ one `host.offline_bulk` event instead of one for each host. It goes to every des
 that receives `host.offline`, and it lists up to 50 hosts with the total. Jira and
 ServiceNow get one ticket for the group.
 
+When more than 10 of your hosts that were reported as offline report again in the same
+pass, SysWard sends one `host.online_bulk` event instead of one `host.online` for each.
+It goes to every destination that receives `host.online`.
+
 A host coming back does not need a ticket, so a Jira or ServiceNow destination cannot
 receive `host.online`.
 
@@ -94,12 +98,14 @@ How it works:
 - **Destinations get it if they chose `host.offline`.** Turning the alert on is not
   enough on its own. Add `host.offline` to a destination to receive it there.
 - **Emails go to members who receive email alerts.** That is the **Receive email alerts**
-  setting on each member's [Profile](/docs/account-billing/profile/). SysWard sends one
-  email for your organization each time it finds hosts that went quiet, listing the hosts (up to 50 and the
-  total), not one email for each host.
-- **A gap across the whole service does not alert every host.** If check-ins stop
-  arriving from most hosts and most organizations on the service at the same time,
-  SysWard holds offline alerts back for up to 30 minutes instead of alerting for every host.
+  setting on each member's [Profile](/docs/account-billing/profile/). SysWard sends at
+  most one host-offline email for your organization every 15 minutes. It lists the hosts
+  that went quiet since the last one (up to 50 and the total), so you do not get one
+  email for each host. Destinations are not held back: they get each event as it happens.
+- **A gap across the whole service does not alert every host.** If most hosts across
+  most organizations on the service go quiet at around the same time, SysWard holds back
+  offline alerts for up to 30 minutes for the organizations whose own hosts are mostly
+  quiet. An organization with most of its hosts still reporting is alerted as usual.
 
 ### Weekly digest
 
@@ -172,8 +178,7 @@ The Alerts page describes a failure in words. The API returns the category.
 
 | Category | On the Alerts page | What it means | What to do |
 | --- | --- | --- | --- |
-| `refused` | The address is not one SysWard may send to | SysWard does not allow the address. On the hosted service it must be `https://` and reach a public address. SysWard does not retry it. | Correct the address. |
-| `unreachable` | The address could not be reached | SysWard could not connect: the name did not resolve, the connection was refused, or the TLS certificate was not valid. | Check the address, your firewall, and the certificate. |
+| `unreachable` | The address could not be reached, or is not one SysWard sends to | SysWard could not connect: the name did not resolve, the connection was refused, or the TLS certificate was not valid. It is also what you see when the name resolves to an address SysWard does not send to. On the hosted service that is any private, internal, or local address. | Check the address, your firewall, and the certificate. |
 | `timeout` | The request timed out | The other side did not finish answering within 10 seconds. | Make it answer faster, and do slow work after you reply. |
 | `http_error` | The service answered with an error | The other side answered with a status that is not `2xx`. This includes `3xx` redirects, which SysWard does not follow, and `401` or `403` when a user name, token, or permission is wrong. | Read the HTTP status in the log, then check the other side. |
 | `bad_secret` | The stored credential could not be used | SysWard could not read the address or credential it saved for this destination. It does not retry. | Open the destination and save the address and the credential again. |
@@ -183,12 +188,13 @@ The Alerts page describes a failure in words. The API returns the category.
 ### Retries and turning a destination off
 
 A `2xx` answer within 10 seconds is a success. SysWard follows no redirects. For any
-other failure except `refused`, `bad_secret`, `disabled`, and `internal`, it tries again after about
+other failure except `bad_secret`, `disabled`, and `internal`, it tries again after about
 1 minute, 5 minutes, 30 minutes, and 2 hours, so 5 attempts in all.
 
-After 20 deliveries in a row have failed for good, SysWard turns the destination off and
-writes this to the audit log. The Alerts page shows why. Fix the cause and turn the
-destination on again. A delivery that works resets the count.
+SysWard turns a destination off when 20 deliveries in a row have failed for good and it
+has been failing for at least 24 hours. It writes this to the audit log, and the Alerts
+page shows why. Fix the cause and turn the destination on again. A delivery that works
+resets the count. Only `unreachable`, `timeout`, and `http_error` count towards it.
 
 Deliveries to one destination are sent one at a time, oldest first. A retry of an older
 event can arrive after a newer one. Different destinations are sent in parallel.

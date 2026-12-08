@@ -1755,9 +1755,10 @@ Body (`application/json`):
 kept for 30 days.
 
 `status` is `pending` (waiting for its first attempt or a retry, see `next_attempt_at`), `sending`,
-`delivered` or `failed` (given up after five attempts, or refused outright). `http_status` is what the
+`delivered` or `failed` (given up after five attempts, or not retried at all). `http_status` is what the
 destination answered on the last attempt, when it answered. `error` says why the last attempt failed:
-`refused` (the address is not allowed), `unreachable`, `timeout`, `http_error` (an answer that was not
+`unreachable` (no connection could be made, or the address is not one SysWard sends to), `timeout`,
+`http_error` (an answer that was not
 2xx: a destination that rejects the credential answers 401 or 403), `bad_secret` (SysWard could not
 read the destination's stored address or secret: enter them again on the Alerts page), `disabled`
 (the destination was turned off) or `internal`. What the destination wrote in its answer is never stored. `ticket` is the key or
@@ -1792,7 +1793,7 @@ Body (`application/json`):
 | `data[].status` | string | One of `pending`, `sending`, `delivered`, `failed`. |
 | `data[].attempts` | integer | Minimum 0. |
 | `data[].http_status` | integer | Can be null. The status the destination answered with on the last attempt; `null` when it did not answer. |
-| `data[].error` | string | Can be null. Why the last attempt failed; `null` when it did not. One of `refused`, `unreachable`, `timeout`, `http_error`, `bad_secret`, `disabled`, `internal`. |
+| `data[].error` | string | Can be null. Why the last attempt failed; `null` when it did not. One of `unreachable`, `timeout`, `http_error`, `bad_secret`, `disabled`, `internal`. |
 | `data[].ticket` | string | Can be null. The ticket a Jira or ServiceNow destination created. |
 | `data[].created_at` | string (date-time) |  |
 | `data[].last_attempt_at` | string (date-time) | Can be null. |

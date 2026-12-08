@@ -200,6 +200,45 @@ had an offline alert.
 }
 ```
 
+### host.online_bulk
+
+When more than 10 of your hosts that were reported as offline report again in the same
+pass, SysWard sends one `host.online_bulk` event instead of one `host.online` event for
+each. Destinations that receive `host.online` receive it, and you do not choose it
+separately. It lists up to 50 hosts. `count` is the total, and `truncated` is `true`
+when the list is shorter than the total.
+
+```json
+{
+  "id": "evt_1048",
+  "type": "host.online_bulk",
+  "created_at": "2026-12-08T15:21:02Z",
+  "organization_id": 7,
+  "data": {
+    "count": 12,
+    "hosts": [
+      {
+        "id": 1412,
+        "hostname": "web-01.example.com",
+        "url": "https://sysward.com/agents/1412/details",
+        "offline_since": "2026-12-08T14:03:11Z",
+        "last_seen_at": "2026-12-08T15:20:30Z"
+      },
+      {
+        "id": 1413,
+        "hostname": "web-02.example.com",
+        "url": "https://sysward.com/agents/1413/details",
+        "offline_since": "2026-12-08T14:03:11Z",
+        "last_seen_at": "2026-12-08T15:20:41Z"
+      }
+    ],
+    "truncated": false
+  }
+}
+```
+
+The list above is shortened. A real event with `count` 12 lists 12 hosts.
+
 ### ping
 
 The test event that **Send test** sends. You cannot subscribe to it.
@@ -448,17 +487,21 @@ a redirect. SysWard does not follow redirects, so give the final address. It tri
 after about 1 minute, 5 minutes, 30 minutes, and 2 hours. That is 5 attempts in all.
 After the fifth failure the delivery is marked failed.
 
-After 20 deliveries in a row have failed for good, SysWard turns the destination off and
-records this in your audit log. The Alerts page shows why. Fix the receiver and turn the
-destination back on from the Alerts page. A delivery that works resets the count.
+SysWard turns a destination off when 20 deliveries in a row have failed for good and it
+has been failing for at least 24 hours. It records this in your audit log, and the Alerts
+page shows why. Fix the receiver and turn the destination back on from the Alerts page.
+A delivery that works resets the count.
 
 A request can arrive more than once, for example when your receiver processed it but its
-answer did not reach SysWard. Drop repeats in one of two ways:
+answer did not reach SysWard. Drop repeats by the event `id` in the body:
 
-- **`X-SysWard-Delivery`** is the same on every retry of one delivery. The body is the
-  same too, but each retry carries a new timestamp and signature.
-- **The event `id`** is the same for every destination that receives the event, so use it
-  when several of your destinations feed one system.
+- **The event `id`** is the same on every retry, and the signature covers it. It is also
+  the same for every destination that receives the event, so it works when several of
+  your destinations feed one system. Each retry carries a new timestamp and signature
+  over the same body.
+- **`X-SysWard-Delivery`** is the same on every retry of one delivery. The signature
+  covers the timestamp and the body, not the headers, so use this header to find a
+  delivery in your logs and in the delivery log, not to decide what to drop.
 
 Events can arrive out of order, because a retry of an older event can land after a newer
 one. Use `created_at` when order matters.
@@ -487,14 +530,14 @@ code step the raw body. If yours does not, rely on the private address.
 
 ## Troubleshooting
 
-**The test shows `refused`.** SysWard does not allow the address. On the hosted service it
-must be an `https://` address that resolves to a public address. Private, internal, and
-local addresses are refused, and so are addresses with a user name or password in them.
-Fix the address, or use the self-hosted appliance for receivers on your own network.
+**SysWard does not save the address.** On the hosted service it must be an `https://`
+address. Private, internal, and local addresses are not accepted, and neither are
+addresses with a user name or password in them. Fix the address, or use the self-hosted
+appliance for receivers on your own network.
 
 **The test shows `unreachable` or `timeout`.** SysWard could not connect, or your receiver
-did not answer within 10 seconds. Check that the address is reachable from the internet and
-that its certificate is valid.
+did not answer within 10 seconds. Check that the address is reachable from the internet,
+that its name resolves to a public address, and that its certificate is valid.
 
 **The test shows `http_error`.** Your receiver answered with something other than `2xx`.
 The log shows the status code. SysWard does not keep or show what your receiver said, so
