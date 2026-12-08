@@ -238,6 +238,8 @@ its scopes, who created it, when it was created, and when it was last used.
 - **Limits:** each member can have 10 connected apps, and an organization can have 50.
 - **Who sees what:** the organization owner sees every member's connections and tokens
   and can revoke any of them. Other members see their own.
+- **What an app did:** click **Activity** next to a connection to see every change it
+  made. See [API activity](/docs/integrations/api-activity/).
 
 ## Roles limit what an app can do
 
@@ -280,11 +282,13 @@ What differs:
 
 - **Address:** `https://YOUR_APPLIANCE/mcp`, where `YOUR_APPLIANCE` is the hostname or
   address you use to open the appliance in a browser.
-- **Connect with a token:** signing in from an app is not available on the appliance.
-  Create an [API token](/docs/integrations/api/#create-an-api-token) on the
-  appliance's **Account > API tokens** page and configure the client as shown in
+- **Connect with a token:** this works on every appliance. Create an
+  [API token](/docs/integrations/api/#create-an-api-token) on the appliance's
+  **Account > API tokens** page and configure the client as shown in
   [Connect another MCP client](#connect-another-mcp-client), with the appliance's
   address in place of `https://sysward.com/mcp`.
+- **Connect by signing in:** off until an administrator turns it on. See
+  [Sign in from an assistant on the appliance](#sign-in-from-an-assistant-on-the-appliance).
 - **The client must reach the appliance:** a client that runs on your own computer or
   servers, such as Claude Code, connects over your network. An assistant that runs as
   a web service connects from the internet and cannot reach an appliance on a private
@@ -303,6 +307,58 @@ What differs:
   The certificate must match the name in the address.
 - **Change access and revoke:** on the appliance's **Account > API tokens** page, as
   described in [Change what an app can do](#change-what-an-app-can-do).
+
+### Sign in from an assistant on the appliance
+
+By default an assistant connects to an appliance with an API token. An administrator
+of the appliance can let members connect by signing in instead, the way they do on
+the hosted service.
+
+Before you turn it on:
+
+- **Pick one address.** Choose the `https` address that members and assistants use
+  to open the appliance, for example `https://patch.example.internal`. Sign-in then
+  works at that address only. A member who opens the appliance by another name or by
+  its IP address cannot sign in in the browser until they use this one.
+- **Install a certificate the assistant trusts** for that name. Most assistants
+  refuse the installer's self-signed certificate. See
+  [Custom SSL](/docs/self-hosted/custom-ssl/).
+- **Allow outbound HTTPS** from the appliance to the assistant vendor's site:
+  `claude.ai` for Claude and Claude Code, `chatgpt.com` for ChatGPT, `vscode.dev`
+  for VS Code. The appliance reads the assistant's description from there before it
+  shows the approval page.
+
+Then, on the appliance:
+
+1. Add these two lines to `/opt/sysward/.env`, with your own address:
+
+   ```bash
+   URL=https://patch.example.internal
+   APPLIANCE_OAUTH=on
+   ```
+
+2. Restart SysWard:
+
+   ```bash
+   sudo systemctl restart sysward
+   ```
+
+3. In the assistant, add the appliance's MCP address, `https://patch.example.internal/mcp`,
+   as shown in [Connect Claude Code](#connect-claude-code), and sign in when it asks.
+
+Only the value `on` turns it on. If `URL` is missing or is not an `https` address,
+signing in from an assistant stays off and SysWard says why in its log at start-up:
+
+```bash
+sudo journalctl -u sysward | grep oauth
+```
+
+An assistant that runs on your own computer, such as Claude Code or VS Code, reaches
+an appliance on a private network. An assistant that runs as a web service connects
+from the internet and only reaches an appliance that is reachable from there.
+
+To turn it off, remove the `APPLIANCE_OAUTH` line and restart. Apps that were
+connected by signing in stop working. API tokens are not affected.
 
 ## Troubleshooting
 

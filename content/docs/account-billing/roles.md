@@ -34,6 +34,8 @@ in the organization.
 | Invite and remove members, and change their roles | Yes | No | No |
 | Configure [single sign-on](/docs/account-billing/single-sign-on/) | Yes | No | No |
 | See the [audit log](/docs/account-billing/audit-log/) | Yes | No | No |
+| See the [API activity](/docs/integrations/api-activity/) of their own tokens and apps | Yes | Yes | Yes |
+| See the API activity of every member's tokens and apps | Yes | No | No |
 
 ## The organization's creator
 

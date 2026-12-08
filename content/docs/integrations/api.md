@@ -96,6 +96,12 @@ so nothing that uses it needs to be updated.
 The member who created a token can add and remove access. The organization owner can
 remove access from any member's token, but cannot add to it. Every token keeps `read`.
 
+### See what a token did
+
+Click **Activity** next to a token on **Account > API tokens** to see every change
+made with it, with the time, the address, and the request ID. See
+[API activity](/docs/integrations/api-activity/).
+
 ## Authenticate
 
 Send the token in an `Authorization` header on every request:
@@ -620,3 +626,4 @@ get it. It works the same way as on the hosted service, with these differences:
 
 - Look up any operation in the [API reference](/docs/integrations/api-reference/).
 - Let an AI assistant use SysWard through the [MCP server](/docs/integrations/mcp/).
+- See what your tokens changed on the [API activity](/docs/integrations/api-activity/) page.
