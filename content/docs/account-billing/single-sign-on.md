@@ -121,14 +121,12 @@ as you.
 
 A member who already had a SysWard account is matched to the identity provider by
 email address the first time they use single sign-on. A session that starts this way
-has three limits until the member connects the account themselves:
+has two limits:
 
 - It cannot turn two-factor authentication on or off. Sign in with your password to
   do that.
-- It cannot connect the account to single sign-on. Sign in with your password, then
-  click **Connect my account**.
-- It ends if the member is made an owner. An owner signs in with a password, or
-  through single sign-on after connecting their own account.
+- It ends if the member is made an owner. A new owner signs in with their password
+  and then connects their account, as described above.
 
 ## Group mappings
 
