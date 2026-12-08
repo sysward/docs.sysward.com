@@ -174,7 +174,7 @@ These work on a group's [patch policy](/docs/using-sysward/patch-policies/).
 | --- | --- |
 | `get_patch_policy` | Returns a group's policy, whether a window is open now, when the next one opens, and the latest runs. Needs read access. |
 | `preview_patch_policy` | Shows, host by host, what a window opened now would queue for security updates or all updates. Needs read access. |
-| `set_patch_policy` | Replaces a group's policy. Offered only to a connection that holds both patch and manage access. |
+| `set_patch_policy` | Replaces a group's policy, including whether it [restarts hosts](/docs/using-sysward/patch-policies/#restart-hosts-after-patching) after patching. Offered only to a connection that holds both patch and manage access. |
 | `delete_patch_policy` | Removes a group's policy. Offered only to a connection that holds both patch and manage access. |
 
 ## Patching through an assistant
@@ -206,6 +206,7 @@ Things to know:
   [REST API](/docs/integrations/api/) or the web app.
 - A job cannot be undone once the agent on its host has started it. `cancel_job` only
   stops jobs that have not started, and a hold or release job cannot be cancelled.
+  A restart job that a patch policy queued cannot be cancelled either.
 
 ## Limits
 

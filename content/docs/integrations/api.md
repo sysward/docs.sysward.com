@@ -219,7 +219,7 @@ group that has the name), and `group_not_empty` carries `host_count`.
 | 409 | `group_not_empty` | A group that still has hosts cannot be deleted (`host_count`). |
 | 409 | `idempotency_key_reused` | The `Idempotency-Key` was already used with a different request. |
 | 409 | `job_already_finished` | The job has finished and cannot be cancelled. |
-| 409 | `job_not_cancellable` | A queued hold or release job cannot be cancelled. |
+| 409 | `job_not_cancellable` | A queued hold or release job, or a restart, cannot be cancelled. |
 | 409 | `schedule_already_finished` | The scheduled job has already finished and cannot be cancelled. |
 | 413 | `payload_too_large` | The request body is larger than 64 KiB. |
 | 415 | `unsupported_media_type` | The request body is not `application/json`. |
@@ -612,6 +612,17 @@ with only one of them is refused with `403`.
 | `start` | The start time as `HH:MM`. |
 | `duration_minutes` | From 30 to 1440. |
 | `timezone` | An IANA name such as `Europe/London`. |
+
+One more field is optional. `reboot` (`true` or `false`)
+[restarts hosts that need it](/docs/using-sysward/patch-policies/#restart-hosts-after-patching)
+after patching. Leaving it out of a `PUT` switches it off. Each run in `runs` has
+`reboots`, the number of hosts sent a restart in that window, and each host in a
+preview has `reboot_required` and `can_restart`.
+
+A restart is a job of type `reboot` with the value `restart` in
+`GET /jobs` (filter with `type=reboot`). It cannot be cancelled: `DELETE /jobs/{id}` answers `409` with
+the code `job_not_cancellable`, because the job is handed to the host in the request
+that queues it.
 
 ```bash
 curl -sS -X PUT "https://sysward.com/api/v2/groups/7/policy" \
