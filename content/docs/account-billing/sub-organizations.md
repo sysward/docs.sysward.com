@@ -105,10 +105,12 @@ Each row matches that organization's own Compliance page.
 ## Remove a sub-organization
 
 Click **Remove** on the sub-organization. Removing works only when the
-sub-organization has no hosts and no members of its own, so remove the hosts first.
+sub-organization has no hosts, so delete its hosts first. The page tells you
+how many are left.
 
-When it is removed, its API tokens stop working, and its settings and audit log are no
-longer reachable. This cannot be undone from the app.
+When it is removed, members can no longer switch into it, its install commands stop
+working, and its settings and audit log are no longer reachable. This cannot be undone
+from the app.
 
 ## What stays with your organization
 
