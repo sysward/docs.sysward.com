@@ -38,6 +38,7 @@ Each entry records:
 - Upgrade jobs and schedules
 - Package holds
 - Vulnerability acknowledgements
+- Scanner imports (uploads and deletions)
 - Managed macOS updates
 - API tokens and connected apps
 

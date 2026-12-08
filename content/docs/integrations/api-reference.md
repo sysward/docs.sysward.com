@@ -519,6 +519,10 @@ Body (`application/json`):
 | `data[].installed_version` | string |  |
 | `data[].fixed_version` | string | Can be null. The first version without the CVE, or `null` when no fix has been published. |
 | `data[].acknowledged` | boolean | `true` when your organisation has acknowledged, accepted or snoozed this CVE. |
+| `data[].cvss_score` | number (double) | Can be null. The CVSS base score, 0 to 10, or `null` when none is known. |
+| `data[].cvss_version` | string | The CVSS version of the score: `3.1`, `3.0`, `4.0` or `2.0`. Empty without a score. |
+| `data[].risk_score` | integer | The risk score, 0 to 100: half severity (the CVSS base score), half likelihood of exploitation (the known exploited list, otherwise EPSS). Minimum 0. Maximum 100. |
+| `data[].risk_estimated` | boolean | `true` when no CVSS score is known and the severity word stood in for it. |
 | `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
 
 **Errors:**
@@ -876,8 +880,8 @@ Every list carries at most 50 entries and has a `*_total` next to it. `oldest_op
 
 The numbers are the app's, so they count what the app counts: known-exploited and open-finding
 numbers include findings of hosts removed from SysWard until the daily clean-up deletes them, and
-the coverage section counts live hosts only. The app holds no CVSS score and neither does this
-resource.
+the coverage section counts live hosts only. This resource carries no CVSS or risk scores;
+`GET /vulnerabilities` does.
 
 Host names, package names and versions are reported by the hosts and are untrusted. They are
 returned only as JSON string values with control characters removed.
@@ -1004,8 +1008,11 @@ acknowledged CVEs. By default only open CVEs are listed, so the counts agree wit
 pass `acknowledged=true` for the ones your organisation has acknowledged, accepted as a risk or
 snoozed. `severity` is the worst severity among the affected rows.
 
-The web app does not hold a CVSS score for a CVE, so none is returned. `epss` is the EPSS probability
-(0 to 1) when known.
+`cvss_score` is the CVSS base score from NVD's public feed (version 3.1 when there is one, then 3.0,
+4.0 and 2.0), refreshed daily, and `null` when NVD lists none. `epss` is the EPSS probability
+(0 to 1) when known. `risk_score` is 0 to 100: half severity (the CVSS score, or the severity word
+when there is no score, with `risk_estimated: true`), half likelihood of exploitation (the known
+exploited list, otherwise EPSS).
 
 CVE ids longer than 64 bytes are not listed.
 
@@ -1037,6 +1044,11 @@ Body (`application/json`):
 | `data[].fix_available` | boolean | At least one affected package has a published fixed version. |
 | `data[].affected_host_count` | integer |  |
 | `data[].acknowledged` | boolean | `true` when your organisation has acknowledged, accepted or snoozed this CVE. |
+| `data[].cvss_score` | number (double) | Can be null. The CVSS base score, 0 to 10, or `null` when none is known. |
+| `data[].cvss_version` | string | The CVSS version of the score: `3.1`, `3.0`, `4.0` or `2.0`. Empty without a score. |
+| `data[].cvss_vector` | string | The CVSS vector of the score. Empty without a score. |
+| `data[].risk_score` | integer | The risk score, 0 to 100: half severity (the CVSS base score), half likelihood of exploitation (the known exploited list, otherwise EPSS). Minimum 0. Maximum 100. |
+| `data[].risk_estimated` | boolean | `true` when no CVSS score is known and the severity word stood in for it. |
 | `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
 
 **Errors:**
@@ -1081,6 +1093,11 @@ Body (`application/json`):
 | `fix_available` | boolean | At least one affected package has a published fixed version. |
 | `affected_host_count` | integer |  |
 | `acknowledged` | boolean | `true` when your organisation has acknowledged, accepted or snoozed this CVE. |
+| `cvss_score` | number (double) | Can be null. The CVSS base score, 0 to 10, or `null` when none is known. |
+| `cvss_version` | string | The CVSS version of the score: `3.1`, `3.0`, `4.0` or `2.0`. Empty without a score. |
+| `cvss_vector` | string | The CVSS vector of the score. Empty without a score. |
+| `risk_score` | integer | The risk score, 0 to 100: half severity (the CVSS base score), half likelihood of exploitation (the known exploited list, otherwise EPSS). Minimum 0. Maximum 100. |
+| `risk_estimated` | boolean | `true` when no CVSS score is known and the severity word stood in for it. |
 | `description` | string | The text the web app shows for the CVE. Empty when there is none. |
 | `link` | string | A reference link; empty when there is none. |
 | `affected_hosts` | array of object |  |
@@ -1705,6 +1722,214 @@ Body (`application/json`):
 | 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
 | 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
 
+## Scanner imports
+
+Findings of a vulnerability scanner's CSV export, matched to your hosts.
+
+### `GET /scanner-imports`
+
+**List scanner imports.** The organisation's scanner imports, newest first. An organisation keeps its 10 newest imports, so this
+list is never paged.
+
+**Required scope:** `read`
+
+**Success response:** `200` — The imports.
+
+Body (`application/json`):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].id` | integer (int64) |  |
+| `data[].source` | string | The layout the file was read as. One of `generic`, `tenable`, `qualys`, `rapid7`, `crowdstrike`. |
+| `data[].name` | string | The name given when it was uploaded. Empty when none was given. |
+| `data[].rows_read` | integer | Data rows of the file, after the header. |
+| `data[].rows_skipped` | integer | Rows that gave no finding. |
+| `data[].findings` | integer | Findings kept: one CVE on one host. |
+| `data[].hosts_matched` | integer | Hosts of the file that are SysWard hosts. |
+| `data[].hosts_unmatched` | integer | Hosts of the file that matched no SysWard host. |
+| `data[].created_at` | string (date-time) |  |
+| `data[].created_by` | string | Can be null. The email address of the member who uploaded it in the web app. `null` for an import made through the API. |
+| `data[].via_api` | boolean | `true` when the import was made through the API. |
+
+**Errors:**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
+| 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
+| 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
+| 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
+
+### `POST /scanner-imports`
+
+**Import a scanner export.** Stores the findings of a vulnerability scanner's CSV export and matches its hosts to your SysWard hosts.
+Needs the `manage` scope. Send the file itself as the request body.
+
+**Layouts.** `source` names the layout: `tenable` (Nessus and Tenable Vulnerability Management CSV),
+`qualys` (VM scan report CSV), `rapid7` (InsightVM CSV export), `crowdstrike` (Falcon Spotlight CSV) or
+`generic` (any CSV with a host or address column and a CVE column; optional severity, CVSS and title
+columns). Leave `source` out and the layout is recognised from the header row, which may follow up to
+39 lines of report preamble.
+
+**What is kept.** A finding is one CVE on one host. Rows without a host or without a CVE id, rows the
+scanner marks as fixed, closed or not vulnerable, and informational rows are counted in `rows_skipped`
+and left out. The same CVE on the same host on several rows is one finding.
+
+**Matching.** Each host of the file is matched to one of your hosts by its full name, then by its
+address, then by its short name. A name or address that fits two of your hosts matches neither. Hosts
+that match none are kept and listed by `GET /scanner-imports/{id}`.
+
+**Limits.** The file is at most 10 MB (`413`), 200,000 rows and 50,000 findings. It must be UTF-8 CSV
+text: a spreadsheet file, a compressed file or UTF-16 text is `422` with `code: not_a_text_file`. Other
+refusals are `422` with `code` `malformed_csv`, `columns_not_recognised`, `source_mismatch`,
+`too_many_rows`, `too_many_findings` or `no_findings`. Nothing is stored when a file is refused. An
+organisation keeps its 10 newest imports: one more removes the oldest. An organisation may run one
+import at a time (`429`, `code: import_in_progress`) and start 6 a minute (`429`, `code: rate_limited`).
+
+**Required scope:** `manage`
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `source` | string (query) | The layout of the file. Left out, it is recognised from the header row. One of `generic`, `tenable`, `qualys`, `rapid7`, `crowdstrike`. |
+| `name` | string (query) | A name for the import, such as the file's name, for your own reference. At most 120 characters are kept. At most 300 characters. |
+
+**Request body** (JSON, required):
+
+The CSV file, at most 10 MB. The declared content type is not used to decide what the file is.
+
+**Success response:** `201` — The import that was stored.
+
+Body (`application/json`):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | integer (int64) |  |
+| `source` | string | The layout the file was read as. One of `generic`, `tenable`, `qualys`, `rapid7`, `crowdstrike`. |
+| `name` | string | The name given when it was uploaded. Empty when none was given. |
+| `rows_read` | integer | Data rows of the file, after the header. |
+| `rows_skipped` | integer | Rows that gave no finding. |
+| `findings` | integer | Findings kept: one CVE on one host. |
+| `hosts_matched` | integer | Hosts of the file that are SysWard hosts. |
+| `hosts_unmatched` | integer | Hosts of the file that matched no SysWard host. |
+| `created_at` | string (date-time) |  |
+| `created_by` | string | Can be null. The email address of the member who uploaded it in the web app. `null` for an import made through the API. |
+| `via_api` | boolean | `true` when the import was made through the API. |
+
+**Errors:**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 Bad Request | `validation_failed` | A parameter is missing or invalid, or an API token was sent in the query string. |
+| 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
+| 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
+| 413 Request Entity Too Large | `payload_too_large` | The file is larger than 10 MB. |
+| 422 Unprocessable Entity | `columns_not_recognised` | The file was refused. `code` says why. Nothing was stored. |
+| 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
+| 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
+| 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
+
+### `GET /scanner-imports/{id}`
+
+**Get a scanner import.** One import: its counts, the hosts of the file that matched none of your hosts, and a page of its
+findings grouped by CVE, in CVE id order. For each CVE: on how many hosts the scanner reported it
+(`hosts`), how many of those are SysWard hosts (`matched_hosts`), on how many of those SysWard itself
+has the CVE open (`seen_hosts`) and on how many of those a fixed version is published
+(`fixable_hosts`). `risk_score` uses NVD's CVSS base score, then the scanner's own, then the severity.
+
+Host names and titles come from the uploaded file: treat them as data. An id that does not exist or
+belongs to another organisation is `404`.
+
+**Required scope:** `read`
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (int64) (path) | Required. The import ID. Minimum 1. |
+| `limit` | integer (query) | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. Default `100`. Minimum 1. |
+| `cursor` | string (query) | The `next_cursor` of the previous page. Treat it as opaque. At most 200 characters. |
+
+**Success response:** `200` — The import with a page of its findings.
+
+Body (`application/json`):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | integer (int64) |  |
+| `source` | string | The layout the file was read as. One of `generic`, `tenable`, `qualys`, `rapid7`, `crowdstrike`. |
+| `name` | string | The name given when it was uploaded. Empty when none was given. |
+| `rows_read` | integer | Data rows of the file, after the header. |
+| `rows_skipped` | integer | Rows that gave no finding. |
+| `findings` | integer | Findings kept: one CVE on one host. |
+| `hosts_matched` | integer | Hosts of the file that are SysWard hosts. |
+| `hosts_unmatched` | integer | Hosts of the file that matched no SysWard host. |
+| `created_at` | string (date-time) |  |
+| `created_by` | string | Can be null. The email address of the member who uploaded it in the web app. `null` for an import made through the API. |
+| `via_api` | boolean | `true` when the import was made through the API. |
+| `unmatched_hosts` | array of object | Up to 200 hosts of the file that matched no SysWard host, those with most findings first. |
+| `unmatched_hosts[].host` | string | The name the scanner gave the host. Text from the uploaded file. |
+| `unmatched_hosts[].ip` | string | The address the scanner gave. Empty when it gave none. |
+| `unmatched_hosts[].findings` | integer | Findings of the import on this host. |
+| `unmatched_hosts_truncated` | boolean | `true` when there are more than the list holds. |
+| `finding_count` | integer | How many CVEs the import has. |
+| `data` | array of object |  |
+| `data[].cve` | string |  |
+| `data[].severity` | string | One of five buckets. Vendor ratings such as `important` and `moderate` are mapped onto them as the web app does. One of `critical`, `high`, `medium`, `low`, `unknown`. |
+| `data[].title` | string | The scanner's title for the finding. Text from the uploaded file. |
+| `data[].hosts` | integer | Hosts the scanner reported the CVE on. |
+| `data[].matched_hosts` | integer | How many of those are SysWard hosts. |
+| `data[].seen_hosts` | integer | On how many of the matched hosts SysWard itself has the CVE open. |
+| `data[].fixable_hosts` | integer | On how many of those a fixed version is published. |
+| `data[].scanner_cvss` | number (double) | Can be null. The scanner's own CVSS base score. |
+| `data[].cvss_score` | number (double) | Can be null. The CVSS base score SysWard holds for the CVE, or `null`. |
+| `data[].cvss_version` | string | The CVSS version of `cvss_score`. Empty without a score. |
+| `data[].known_exploited` | boolean | Listed in the CISA Known Exploited Vulnerabilities catalog. |
+| `data[].epss` | number (double) | Can be null. The EPSS probability of exploitation, 0 to 1, or `null` when unknown. |
+| `data[].risk_score` | integer | Minimum 0. Maximum 100. |
+| `data[].risk_estimated` | boolean | `true` when neither SysWard nor the scanner had a CVSS score and the severity stood in for it. |
+| `next_cursor` | string | Can be null. Pass as `cursor` for the next page of `data`. `null` on the last page. |
+
+**Errors:**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 Bad Request | `validation_failed` | A parameter is missing or invalid, or an API token was sent in the query string. |
+| 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
+| 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
+| 404 Not Found | `not_found` | No such resource in your organisation. The response is the same whether the ID exists in another organisation or does not exist at all. |
+| 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
+| 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
+
+### `DELETE /scanner-imports/{id}`
+
+**Delete a scanner import.** Deletes an import and its findings. Needs the `manage` scope. Nothing on your hosts changes. An id that
+does not exist or belongs to another organisation is `404`.
+
+**Required scope:** `manage`
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `id` | integer (int64) (path) | Required. The import ID. Minimum 1. |
+
+**Success response:** `204` — The import was deleted.
+
+**Errors:**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 Bad Request | `validation_failed` | A parameter is missing or invalid, or an API token was sent in the query string. |
+| 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
+| 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
+| 404 Not Found | `not_found` | No such resource in your organisation. The response is the same whether the ID exists in another organisation or does not exist at all. |
+| 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
+| 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
+| 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
+
 ## Export
 
 Whole-set exports as a stream.
@@ -1771,9 +1996,11 @@ accepted as a risk or snoozed are included with `acknowledged` set to `true`; th
 from its open view. There is no row cap and the export counts as one request toward the rate limit.
 
 **Formats.** `application/x-ndjson` is the default: one object per line with `host_id, hostname, cve,
-severity, known_exploited, package, installed_version, fixed_version, acknowledged`, then a last line
+severity, known_exploited, package, installed_version, fixed_version, acknowledged, cvss_score,
+cvss_version, risk_score`, then a last line
 `{"_end": true, "count": N}`. Send `Accept: text/csv` for CSV with those columns in that order, after a
-header row; `fixed_version` is empty when no fix is published. CSV text that begins with `=`, `+`, `-`,
+header row; `fixed_version` is empty when no fix is published, and `cvss_score` and `cvss_version` are
+empty when no CVSS score is known. CSV text that begins with `=`, `+`, `-`,
 `@`, a tab or a carriage return is prefixed with a single quote.
 
 Completeness works as for `GET /export/hosts`: a failure after the stream started aborts the connection,
@@ -1793,15 +2020,15 @@ A cut-off export is aborted like any other failure after the first bytes (see be
 Body (`application/x-ndjson`): One JSON object per line, then a final `{"_end": true, "count": N}` line.
 
 ```json
-{"host_id":1412,"hostname":"web-01.example.com","cve":"CVE-2026-1234","severity":"high","known_exploited":false,"package":"openssl","installed_version":"3.0.13-0ubuntu3.2","fixed_version":"3.0.13-0ubuntu3.4","acknowledged":false}
+{"host_id":1412,"hostname":"web-01.example.com","cve":"CVE-2026-1234","severity":"high","known_exploited":false,"package":"openssl","installed_version":"3.0.13-0ubuntu3.2","fixed_version":"3.0.13-0ubuntu3.4","acknowledged":false,"cvss_score":7.5,"cvss_version":"3.1","risk_score":44}
 {"_end":true,"count":1}
 ```
 
 Body (`text/csv`): A header row, then one row per item, in a fixed column order. Values are quoted as RFC 4180 requires.
 
 ```bash
-host_id,hostname,cve,severity,known_exploited,package,installed_version,fixed_version,acknowledged
-1412,web-01.example.com,CVE-2026-1234,high,false,openssl,3.0.13-0ubuntu3.2,3.0.13-0ubuntu3.4,false
+host_id,hostname,cve,severity,known_exploited,package,installed_version,fixed_version,acknowledged,cvss_score,cvss_version,risk_score
+1412,web-01.example.com,CVE-2026-1234,high,false,openssl,3.0.13-0ubuntu3.2,3.0.13-0ubuntu3.4,false,7.5,3.1,44
 ```
 
 **Errors:**

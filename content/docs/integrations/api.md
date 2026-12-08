@@ -60,7 +60,7 @@ Every token can read. The two boxes under **Scopes** add more:
 | --- | --- | --- |
 | **Read** (always included) | `read` | Every `GET` request: hosts, groups, packages, updates, vulnerabilities, jobs, the compliance report, and exports. |
 | **Can create and cancel patch jobs** | `patch` | Queue package upgrades on your hosts, schedule them for later, and cancel jobs and scheduled jobs. |
-| **Can organise hosts and record decisions** | `manage` | Create, rename, and delete groups, move hosts between groups, hold and release packages, and acknowledge vulnerabilities for your whole organization. |
+| **Can organise hosts and record decisions** | `manage` | Create, rename, and delete groups, move hosts between groups, hold and release packages, acknowledge vulnerabilities for your whole organization, and upload and delete scanner imports. |
 
 `patch` and `manage` are independent. A token with `read` and `manage` can organize
 hosts but cannot create patch jobs, and a token with `read` and `patch` cannot
@@ -138,9 +138,9 @@ same `404`.
 
 | Scope | Operations |
 | --- | --- |
-| `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/export/hosts`, `/export/vulnerabilities`. |
+| `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/scanner-imports`, `/scanner-imports/{id}`, `/export/hosts`, `/export/vulnerabilities`. |
 | `patch` | `POST /jobs`, `DELETE /jobs/{id}`, `DELETE /schedules/{id}`. |
-| `manage` | `POST /groups`, `PATCH /groups/{id}`, `DELETE /groups/{id}`, `PUT /hosts/{id}/group`, `POST /hosts/{id}/holds`, `POST /hosts/{id}/holds/release`, `PUT /vulnerabilities/{cve}/acknowledgement`, `DELETE /vulnerabilities/{cve}/acknowledgement`. |
+| `manage` | `POST /groups`, `PATCH /groups/{id}`, `DELETE /groups/{id}`, `PUT /hosts/{id}/group`, `POST /hosts/{id}/holds`, `POST /hosts/{id}/holds/release`, `PUT /vulnerabilities/{cve}/acknowledgement`, `DELETE /vulnerabilities/{cve}/acknowledgement`, `POST /scanner-imports`, `DELETE /scanner-imports/{id}`. |
 
 `GET /openapi.json` is the one operation that needs no token. Every write is made in
 one transaction (all of it happens or none of it does) and is recorded in your
@@ -422,6 +422,11 @@ curl -sS "https://sysward.com/api/v2/vulnerabilities/CVE-2024-6387" \
   "severity": "high",
   "known_exploited": false,
   "epss": 0.0123,
+  "cvss_score": 8.1,
+  "cvss_version": "3.1",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "risk_score": 59,
+  "risk_estimated": false,
   "fix_available": true,
   "affected_host_count": 1,
   "acknowledged": false,
@@ -442,6 +447,13 @@ curl -sS "https://sysward.com/api/v2/vulnerabilities/CVE-2024-6387" \
 A CVE that none of your hosts has is `404`, the same answer as for an unknown CVE.
 `GET /vulnerabilities` lists every open CVE, and takes the filters `severity`,
 `known_exploited`, `fix_available`, `acknowledged`, and `group_id`.
+
+`cvss_score` is the CVSS base score from the National Vulnerability Database, with its
+version in `cvss_version`. It is `null` when no score is known. `risk_score` is a
+number from 0 to 100 built from the CVSS score, CISA's Known Exploited
+Vulnerabilities catalog, and EPSS. `risk_estimated` is `true` when no CVSS score was
+known and the severity was used in its place. See
+[The risk score](/docs/using-sysward/cves/#the-risk-score) for the rule.
 
 ### Create a patch job (dry run first)
 
@@ -584,6 +596,50 @@ curl -sS -X PUT "https://sysward.com/api/v2/vulnerabilities/CVE-2024-6387/acknow
 
 Recording the decision a CVE already has is a success with `changed: false`. To bring a
 CVE back into the open lists, send `DELETE` to the same path, which answers `204`.
+
+### Import a scanner export
+
+`POST /scanner-imports` stores the findings of a vulnerability scanner's CSV export
+and matches its hosts to your SysWard hosts. It needs the `manage` scope. Send the
+file as the request body with `Content-Type: text/csv`. `name` is a label for your own
+reference, and `source` names the layout (`tenable`, `qualys`, `rapid7`,
+`crowdstrike`, or `generic`). Leave `source` out to have the layout recognised from
+the header row.
+
+```bash
+curl -sS -X POST "https://sysward.com/api/v2/scanner-imports?name=december-scan.csv" \
+  -H "Authorization: Bearer $SYSWARD_TOKEN" \
+  -H "Content-Type: text/csv" \
+  --data-binary @december-scan.csv
+```
+
+```json
+{
+  "id": 41,
+  "source": "tenable",
+  "name": "december-scan.csv",
+  "rows_read": 1840,
+  "rows_skipped": 212,
+  "findings": 1311,
+  "hosts_matched": 37,
+  "hosts_unmatched": 4,
+  "created_at": "2026-12-08T09:30:00Z",
+  "created_by": null,
+  "via_api": true
+}
+```
+
+`GET /scanner-imports/41` returns the hosts that matched none of yours and the
+findings by CVE. For each CVE it gives the number of hosts the scanner reported
+(`hosts`), how many of those are SysWard hosts (`matched_hosts`), on how many of those
+SysWard has the CVE open (`seen_hosts`), and on how many a fixed version is published
+(`fixable_hosts`).
+
+A file can be up to 10 MB. A file that is not CSV text, or whose columns are not
+recognised, is refused with `422` and a `code` that says why, and nothing is stored.
+Your organization keeps its 10 most recent imports, can run one import at a time, and
+can start 6 a minute. See [Scanner imports](/docs/using-sysward/scanner-imports/) for
+the supported exports and how hosts are matched.
 
 ## On the appliance
 

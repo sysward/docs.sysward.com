@@ -29,6 +29,7 @@ in the organization.
 | Delete hosts | Yes | Yes | No |
 | Hold and release packages | Yes | Yes | No |
 | Acknowledge vulnerabilities | Yes | Yes | No |
+| Upload and delete [scanner imports](/docs/using-sysward/scanner-imports/) | Yes | Yes | No |
 | Run managed macOS updates and Homebrew upgrades | Yes | No | No |
 | Change organization settings and the webhook | Yes | No | No |
 | Invite and remove members, and change their roles | Yes | No | No |
