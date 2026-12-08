@@ -86,14 +86,14 @@ SysWard decides who gets in in this order:
 
 1. A person who signed in through the provider before signs in to the same member.
 2. Otherwise, if a member of your organization has the same email address, SysWard
-   connects that member to the provider identity. The provider must mark the address
-   as verified, unless you turned off **Only accept email addresses the provider
-   marks as verified**.
+   connects that member to the provider identity.
 3. Otherwise, if **Create members on first sign-in** is on, SysWard creates a new
    member with the default role.
 
-An email address that belongs to an account in a different SysWard organization is
-refused. SysWard records every refusal in the [audit log](/docs/account-billing/audit-log/)
+At every sign-in the address must be on an allowed domain, and the provider must mark
+it as verified unless you turned off **Only accept email addresses the provider marks
+as verified**. An email address that belongs to an account in a different SysWard
+organization is refused. SysWard records every refusal in the [audit log](/docs/account-billing/audit-log/)
 with the reason. The person sees a general message.
 
 A single sign-on sign-in does not ask for SysWard's own authentication code. The
