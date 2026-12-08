@@ -3,7 +3,7 @@ title: "REST API"
 description: "Read your hosts, updates, and vulnerabilities from scripts, and patch or organize hosts with an API token."
 lead: ""
 date: 2026-12-07T00:00:00+00:00
-lastmod: 2026-12-07T00:00:00+00:00
+lastmod: 2026-12-08T00:00:00+00:00
 draft: false
 images: []
 menu:
@@ -122,7 +122,7 @@ same `404`.
 
 | Scope | Operations |
 | --- | --- |
-| `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/export/hosts`, `/export/vulnerabilities`. |
+| `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/export/hosts`, `/export/vulnerabilities`, `/alerts/destinations`, `/alerts/deliveries`. |
 | `patch` | `POST /jobs`, `DELETE /jobs/{id}`, `DELETE /schedules/{id}`. |
 | `manage` | `POST /groups`, `PATCH /groups/{id}`, `DELETE /groups/{id}`, `PUT /hosts/{id}/group`, `POST /hosts/{id}/holds`, `POST /hosts/{id}/holds/release`, `PUT /vulnerabilities/{cve}/acknowledgement`, `DELETE /vulnerabilities/{cve}/acknowledgement`. |
 
@@ -293,6 +293,24 @@ list in the report holds at most 50 entries and has a `*_total` beside it.
 An organization can have one report running at a time and can start 6 a minute. A
 second report while one runs is `429` with `code: report_in_progress` and
 `Retry-After: 5`.
+
+## Alert destinations
+
+Two operations let you read the [alert destinations](/docs/integrations/alerts/) of your
+organization and what was sent to them. Both need the `read` scope.
+
+- `GET /alerts/destinations` returns `{"data": [...]}` with one entry for each destination:
+  `id`, `kind`, `name`, `host`, `event_types`, `enabled`, `disabled_reason`,
+  `last_delivery_at`, `last_delivery_status`, and `created_at`. It is not paged, because an
+  organization has at most 10.
+- `GET /alerts/deliveries` returns the delivery log, newest first, as
+  `{"data": [...], "next_cursor": ...}`. Each delivery has `id`, `destination` (`id` and
+  `name`), `event_id`, `event_type`, `status`, `attempts`, `http_status`, `error`, `ticket`,
+  `created_at`, `last_attempt_at`, and `next_attempt_at`. It accepts `destination_id`,
+  `status`, `limit`, and `cursor`. Deliveries are kept for 30 days.
+
+An address, a signing secret, or a credential is never returned. You cannot create or
+change a destination with an API token: do that on the Alerts page, as an owner.
 
 ## Worked examples
 

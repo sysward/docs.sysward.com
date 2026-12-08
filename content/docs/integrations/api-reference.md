@@ -1705,6 +1705,110 @@ Body (`application/json`):
 | 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
 | 503 Service Unavailable | `temporarily_unavailable` | The database could not take the request in time (a lock was held too long, or the request ran past 60 seconds). Nothing was written. Wait `Retry-After` seconds and retry; a retry with the same `Idempotency-Key` is safe. |
 
+## Alerts
+
+Where alerts are sent, and whether they arrived.
+
+### `GET /alerts/destinations`
+
+**List alert destinations.** The places the organisation's alerts are sent, as on the Alerts page: signed webhooks, Microsoft Teams,
+Jira and ServiceNow. Oldest first. An organisation has at most ten, so the list is not paged.
+
+`host` is the host name of the destination's address. The address itself, its signing secret and any
+credential are never returned, by this or any other operation. A destination that SysWard turned off
+after repeated failed deliveries has `enabled: false` and `disabled_reason: too_many_failures`.
+
+Destinations are added and changed in the web app by an owner or an admin. No token can do it.
+
+**Required scope:** `read`
+
+**Success response:** `200` — The destinations.
+
+Body (`application/json`):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].id` | integer |  |
+| `data[].kind` | string | One of `webhook`, `teams`, `jira`, `servicenow`. |
+| `data[].name` | string |  |
+| `data[].host` | string | The host name of the destination's address. |
+| `data[].event_types` | array of string | The events this destination receives. |
+| `data[].enabled` | boolean |  |
+| `data[].disabled_reason` | string | Can be null. Why SysWard turned the destination off; `null` when it did not. |
+| `data[].last_delivery_at` | string (date-time) | Can be null. |
+| `data[].last_delivery_status` | string | Can be null. How the most recent finished delivery ended; `null` before the first. One of `delivered`, `failed`. |
+| `data[].created_at` | string (date-time) |  |
+
+**Errors:**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
+| 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
+| 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
+| 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
+
+### `GET /alerts/deliveries`
+
+**List alert deliveries.** Each event SysWard sent, or is still trying to send, to a destination. Newest first. Deliveries are
+kept for 30 days.
+
+`status` is `pending` (waiting for its first attempt or a retry, see `next_attempt_at`), `sending`,
+`delivered` or `failed` (given up after five attempts, or refused outright). `http_status` is what the
+destination answered on the last attempt, when it answered. `error` says why the last attempt failed:
+`refused` (the address is not allowed), `unreachable`, `timeout`, `http_error` (an answer that was not
+2xx: a destination that rejects the credential answers 401 or 403), `bad_secret` (SysWard could not
+read the destination's stored address or secret: enter them again on the Alerts page), `disabled`
+(the destination was turned off) or `internal`. What the destination wrote in its answer is never stored. `ticket` is the key or
+number of the ticket a Jira or ServiceNow destination created.
+
+`destination_id` that belongs to another organisation, or to none, gives an empty list.
+
+**Required scope:** `read`
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `limit` | integer (query) | Page size. Defaults to 100. Values above 500 are capped at 500. Zero or negative is rejected. Default `100`. Minimum 1. |
+| `cursor` | string (query) | The `next_cursor` of the previous page. Treat it as opaque. At most 200 characters. |
+| `destination_id` | integer (query) | Only deliveries to this destination. Minimum 1. |
+| `status` | string (query) | Only deliveries in this state. One of `pending`, `sending`, `delivered`, `failed`. |
+
+**Success response:** `200` — A page of deliveries.
+
+Body (`application/json`):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | array of object |  |
+| `data[].id` | integer |  |
+| `data[].destination` | object |  |
+| `data[].destination.id` | integer |  |
+| `data[].destination.name` | string |  |
+| `data[].event_id` | string | The same for every destination the event went to. |
+| `data[].event_type` | string |  |
+| `data[].status` | string | One of `pending`, `sending`, `delivered`, `failed`. |
+| `data[].attempts` | integer | Minimum 0. |
+| `data[].http_status` | integer | Can be null. The status the destination answered with on the last attempt; `null` when it did not answer. |
+| `data[].error` | string | Can be null. Why the last attempt failed; `null` when it did not. One of `refused`, `unreachable`, `timeout`, `http_error`, `bad_secret`, `disabled`, `internal`. |
+| `data[].ticket` | string | Can be null. The ticket a Jira or ServiceNow destination created. |
+| `data[].created_at` | string (date-time) |  |
+| `data[].last_attempt_at` | string (date-time) | Can be null. |
+| `data[].next_attempt_at` | string (date-time) | Can be null. When the next attempt is due, while `status` is `pending`. |
+| `next_cursor` | string | Can be null. Pass as `cursor` to get the next page. `null` on the last page. |
+
+**Errors:**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 Bad Request | `validation_failed` | A parameter is missing or invalid, or an API token was sent in the query string. |
+| 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
+| 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
+| 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
+| 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
+
 ## Export
 
 Whole-set exports as a stream.
