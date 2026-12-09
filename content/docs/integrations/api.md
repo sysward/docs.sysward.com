@@ -217,6 +217,7 @@ group that has the name), and `group_not_empty` carries `host_count`.
 | 409 | `conflict` | A group name is taken by another group (`group_id` names it). |
 | 409 | `group_not_empty` | A group that still has hosts cannot be deleted (`host_count`). |
 | 409 | `group_from_tag` | The host's group is set by a tag, so it cannot be moved by hand. Change its tags. |
+| 409 | `group_changed` | The host is not in the group named by `only_if_group_id`. Nothing was changed. |
 | 409 | `tag_in_use` | Another group already follows the tag (`group_id` names it). |
 | 409 | `tag_conflict` | The host would carry the tags of two tag-based groups. |
 | 409 | `idempotency_key_reused` | The `Idempotency-Key` was already used with a different request. |
@@ -578,6 +579,17 @@ curl -sS -X PUT "https://sysward.com/api/v2/hosts/1412/group" \
 An agent started with `-group NAME` puts its host back in the group called `NAME`
 every time it checks in. When that would undo your move, `reverts_at_next_check_in` is
 `true` and `agent_group` shows the name the agent reported.
+
+To act on what you read earlier, add `only_if_group_id`. The move is then made only if
+the host is in that group at the moment of the write. If somebody has moved it in the
+meantime, nothing is changed and the answer is `409` with `code: group_changed`.
+
+```bash
+curl -sS -X PUT "https://sysward.com/api/v2/hosts/1412/group" \
+  -H "Authorization: Bearer $SYSWARD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"group_id": null, "only_if_group_id": 7}'
+```
 
 ### Acknowledge a vulnerability
 

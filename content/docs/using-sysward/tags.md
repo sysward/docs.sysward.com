@@ -79,4 +79,6 @@ plain tag.
 ## The audit log
 
 Tag changes are in the [audit log](/docs/account-billing/audit-log/), with the tags
-before and after: **Changed a host's tags** and **Changed a group's tag**.
+before and after: **Changed a host's tags** and **Changed a group's tag**. When a
+group starts to follow a tag, each host the tag brings in from elsewhere also gets a
+**Moved a host** entry that records the group it was in.
