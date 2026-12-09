@@ -125,6 +125,9 @@ What to expect:
   host see the usual shutdown notice.
 - A host whose updates finish after the window closes is not restarted until the next
   window.
+- A restart is sent only while at least three minutes of the window are left, and the
+  agent skips a restart that would begin after the window closes. The window is the
+  one the policy has now: if you shorten or move it, restarts follow the new times.
 - A restart that has been sent to a host cannot be cancelled. To stop further
   restarts, untick the setting and save the policy.
 
