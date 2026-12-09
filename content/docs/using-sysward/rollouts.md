@@ -111,6 +111,9 @@ before it stops**.
 - A job whose host never comes back has not finished, so it holds the rollout, and the
   page says which group is waiting for how many jobs. The rollout waits until someone
   cancels the job. Jobs of a host that was deleted are not waited for.
+- Jobs that are still out come first. While any job of the group before has not
+  ended, the rollout waits and does not stop, even if other jobs have already failed.
+  It counts the failures when every job has ended.
 - The stop is recorded when the next group's window opens. Before that, the page
   already shows the failed jobs and says the rollout will stop.
 - While a rollout is stopped, no later group is patched, whatever its window. A group
@@ -168,6 +171,8 @@ These actions are recorded in the [audit log](/docs/account-billing/audit-log/):
 - **Removed a rollout**
 - **Resumed a rollout**
 - **A rollout stopped itself**, with **System** as where it came from
+- **A rollout released its next group**, with **System** as where it came from, when
+  a later group's window is let through
 
 Use the **Rollouts** filter to list only these entries.
 
