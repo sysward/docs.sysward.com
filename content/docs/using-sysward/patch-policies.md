@@ -71,8 +71,11 @@ any other upgrade job.
   until the next window.
 - A host that is offline for the whole window is not patched until the next window.
 - Updates that become pending after a host's turn wait for the next window.
-- A host takes its turn only when it has checked in within the last 30 minutes, so
-  that SysWard acts on a current list of pending updates. A host that has been off
+- A window installs the kind of update the policy had when the window began to be
+  used. If you change **Updates** while a window is open, the change applies from the
+  next window. Switching **Patch automatically** off stops an open window at once.
+- A host takes its turn only when its agent has sent its package list within the last
+  30 minutes, so that SysWard acts on a current list of pending updates. A host that has been off
   takes its turn about five minutes after it comes back, if the window is still open.
 - A window sets when updates are queued, not when they finish. A host that takes its
   turn just before the window closes installs its updates after it. Jobs a host did
@@ -122,6 +125,9 @@ What to expect:
   host see the usual shutdown notice.
 - A host whose updates finish after the window closes is not restarted until the next
   window.
+- A restart is sent only while at least three minutes of the window are left, and the
+  agent skips a restart that would begin after the window closes. The window is the
+  one the policy has now: if you shorten or move it, restarts follow the new times.
 - A restart that has been sent to a host cannot be cancelled. To stop further
   restarts, untick the setting and save the policy.
 
@@ -140,6 +146,8 @@ many hosts each window restarted.
 - A pending update whose name, as the host reported it, is not a plain package name
   is never installed. Names use letters, digits, and `+ . _ : @ ~ -`.
 - At most 2,000 packages are queued for one host in one window.
+- At most 200,000 jobs are queued for one group in one window. Hosts after that take
+  their turn in the next window.
 
 ## Switch off or remove a policy
 
@@ -164,7 +172,9 @@ A host whose agent names a group joins that group when it checks in. For a host 
 is already registered, joining a group with a policy switched on also needs the
 permission to patch: SysWard checks the role of the member whose agent key the host
 uses. If that member is read-only, the host stays in its current group. A host that
-registers for the first time joins the group it names.
+registers for the first time joins the group it names, with one exception: when that
+group has a policy switched on and the member is read-only, the host is registered
+without a group. An owner or a patch operator can then move it into the group.
 
 ## The audit log
 
