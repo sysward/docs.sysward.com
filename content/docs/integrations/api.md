@@ -322,6 +322,10 @@ owner, and the ones the member has access to otherwise. It returns numbers only:
 hosts, groups, and jobs of a sub-organization are not read through the token of your
 organization. An organization without sub-organizations gets one row.
 
+SysWard prepares one of these reports at a time for an organization. A request that
+arrives while another is being prepared gets `429` with the code `report_in_progress`
+and a `Retry-After` header.
+
 The first entry is your own organization (`parent: true`). `target_days` is the
 remediation target used for `over_target`.
 
