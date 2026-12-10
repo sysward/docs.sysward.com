@@ -73,8 +73,8 @@ A host coming back does not need a ticket, so a Jira or ServiceNow destination c
 receive `host.online`.
 
 Events have an hourly allowance. One host sends at most 4 events of each kind in an hour.
-Your organization sends at most 200 events an hour, or 2 for each host your plan covers
-when that is more. An event past the allowance is not sent and is not kept for later. A
+Your organization sends at most 200 events of each kind an hour, or 2 for each host your
+plan covers when that is more. An event past the allowance is not sent and is not kept for later. A
 host marked **Over limit** in the host list sends no events.
 
 For the contents of each event, see [Signed webhooks](/docs/integrations/signed-webhooks/#events).
@@ -106,7 +106,8 @@ How it works:
   host list does not alert and is not counted.
 - **Emails go to members who receive email alerts.** That is the **Receive email alerts**
   setting on each member's [Profile](/docs/account-billing/profile/). A member you
-  invited starts receiving them after their first sign-in. SysWard sends at
+  invited starts receiving them after they first sign in with their password. A member
+  that single sign-on created receives them from the start. SysWard sends at
   most one host-offline email for your organization every 15 minutes. It lists the hosts
   that went quiet since the last one (up to 50 and the total), so you do not get one
   email for each host. Destinations are not held back: they get each event as it happens.
@@ -118,8 +119,8 @@ How it works:
 ### Weekly digest
 
 The weekly digest is an email summary of your fleet. It is off by default. You choose the
-weekday and the hour, in UTC. SysWard sends it to members who receive email alerts and
-have signed in at least once. It contains:
+weekday and the hour, in UTC. SysWard sends it to members who receive email alerts. An
+invited member is included after they first sign in with their password. It contains:
 
 - the number of hosts, and how many are not reporting
 - pending security updates, and how many hosts have them
@@ -141,7 +142,7 @@ A scheduled report emails a summary of the compliance report on a schedule. You 
 | **How often** | **Weekly** or **Monthly**. |
 | **Day of the week** or **Day of the month** | The weekday for a weekly report, or the day of the month (1 to 28) for a monthly one. |
 | **Hour (UTC)** | The hour to send, in UTC. |
-| **Recipients** | Up to 20 members of your organization. A member you invited appears in the list after their first sign-in. |
+| **Recipients** | Up to 20 members of your organization. A member you invited appears in the list after they first sign in with their password. |
 
 Use **Turn off** and **Turn on** on a schedule to pause it without deleting it.
 
@@ -158,7 +159,8 @@ previous calendar month. The email shows:
 It does not carry an attachment. It links to the **Compliance** page for the same period,
 where you can see every finding. The link needs a SysWard sign-in.
 
-Recipients must be members of your organization who have signed in at least once.
+Recipients must be members of your organization. An invited member can be chosen after
+they first sign in with their password.
 SysWard cannot send a report to anyone else. A member who leaves your organization stops
 receiving it without you changing the schedule.
 
@@ -246,7 +248,7 @@ queued for it until its destinations catch up.
 | Packages in one `security_updates.pending` event | 50 |
 | Deliveries waiting to be sent for each organization | 2,000 |
 | Events from one host, for each kind | 4 an hour |
-| Events for each organization | 200 an hour, or 2 for each host your plan covers if that is more |
+| Events of each kind for each organization | 200 an hour, or 2 for each host your plan covers if that is more |
 | Time to answer a delivery | 10 seconds |
 | Delivery log | 30 days |
 | Tests | 10 a minute |
