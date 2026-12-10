@@ -26,7 +26,7 @@ in the organization.
 | Upgrade packages, schedule upgrades, and cancel jobs and schedules | Yes | Yes | No |
 | Create and delete groups, and move hosts between groups | Yes | Yes | No |
 | Change a host's tags and the tag a group follows | Yes | Yes | No |
-| Add hosts (see the install command and the agent API key) | Yes | Yes | No |
+| Add hosts (see the install command and the agent API key, and install new hosts with that key) | Yes | Yes | No |
 | Delete hosts | Yes | Yes | No |
 | Hold and release packages | Yes | Yes | No |
 | Acknowledge vulnerabilities | Yes | Yes | No |
@@ -64,6 +64,13 @@ Members that sign in through
 [single sign-on](/docs/account-billing/single-sign-on/) can also receive their role
 from the groups their identity provider sends. See
 [Group mappings](/docs/account-billing/single-sign-on/#group-mappings).
+
+## Roles and the agent API key
+
+Each member has an agent API key, and the install command carries it. A new host can be
+installed with the key of an owner or a patch operator. If you make a member read-only,
+hosts already installed with their key keep reporting, and their key no longer adds new
+hosts. Use an owner's or a patch operator's key in install scripts and images.
 
 ## Roles and API tokens
 
