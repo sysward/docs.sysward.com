@@ -174,9 +174,11 @@ ServiceNow are not told. Close tickets yourself, or with your own automation.
 A new event is a new ticket. If a host has new security updates twice, you get two
 tickets.
 
-Rarely, one event can create two tickets. If Jira or ServiceNow creates the ticket but
-its answer does not reach SysWard within 10 seconds, SysWard counts the attempt as failed
-and tries again, and the second attempt creates another ticket. Close the extra one.
+One event never creates two tickets. If Jira or ServiceNow received the request and its
+answer did not reach SysWard within 10 seconds, SysWard marks the delivery as failed and
+does not send it again, because the ticket may already exist. Look for the ticket in Jira
+or ServiceNow before you create one by hand. When Jira or ServiceNow could not be reached
+at all, or answered with an error, SysWard tries again as usual.
 
 **Send test** creates a real issue or record with the title `SysWard test alert`. Close
 or delete it afterward.
