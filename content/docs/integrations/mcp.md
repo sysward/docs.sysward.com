@@ -184,6 +184,19 @@ These work on a group's [patch policy](/docs/using-sysward/patch-policies/).
 | `set_patch_policy` | Replaces a group's policy. Offered only to a connection that holds both patch and manage access. |
 | `delete_patch_policy` | Removes a group's policy. Offered only to a connection that holds both patch and manage access. |
 
+### Rollout tools
+
+These work on [rollouts](/docs/using-sysward/rollouts/).
+
+| Tool | What it does |
+| --- | --- |
+| `list_rollouts` | Lists the rollouts by name, with their settings and their groups in order. There are at most 50. Needs read access. |
+| `get_rollout` | One rollout by ID, with each group's patch policy, what it is doing or waiting for, and its last window. A stopped rollout lists the failed jobs. Needs read access. |
+| `create_rollout` | Creates a rollout from a name, whether it is on, the wait in minutes, the failed jobs allowed, and 2 to 20 groups in order. Offered only to a connection that holds both patch and manage access. |
+| `update_rollout` | Replaces a rollout's name, settings, and groups. Offered only to a connection that holds both patch and manage access. |
+| `delete_rollout` | Removes a rollout. Its groups keep their patch policies. Offered only to a connection that holds both patch and manage access. |
+| `resume_rollout` | Resumes a stopped rollout, accepting the failures that stopped it. Offered only to a connection that holds both patch and manage access. |
+
 ## Patching through an assistant
 
 An assistant cannot patch your hosts in one step. It has to make a **plan**, show it

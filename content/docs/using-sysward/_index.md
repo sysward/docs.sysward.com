@@ -18,4 +18,5 @@ The day-to-day of running SysWard:
 - [Remediating Vulnerabilities](/docs/using-sysward/remediation/) — the patch workflow
 - [Scheduled Jobs](/docs/using-sysward/scheduled_jobs/) — queued and completed work
 - [Patch policies and maintenance windows](/docs/using-sysward/patch-policies/) — patch a group automatically each week
+- [Rollouts](/docs/using-sysward/rollouts/) — patch groups one after another
 - [History & Audit Trail](/docs/using-sysward/history/) — what happened, and who did it
