@@ -166,6 +166,17 @@ A host whose agent was started with `-group NAME` is put back in the group calle
 `NAME` at every check-in, which can undo a move or a rename. The tools say when that
 will happen.
 
+### Patch policy tools
+
+These work on a group's [patch policy](/docs/using-sysward/patch-policies/).
+
+| Tool | What it does |
+| --- | --- |
+| `get_patch_policy` | Returns a group's policy, whether a window is open now, when the next one opens, and the latest runs. Needs read access. |
+| `preview_patch_policy` | Shows, host by host, what a window opened now would queue for security updates or all updates. Needs read access. |
+| `set_patch_policy` | Replaces a group's policy. Offered only to a connection that holds both patch and manage access. |
+| `delete_patch_policy` | Removes a group's policy. Offered only to a connection that holds both patch and manage access. |
+
 ## Patching through an assistant
 
 An assistant cannot patch your hosts in one step. It has to make a **plan**, show it

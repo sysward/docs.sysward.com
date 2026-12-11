@@ -31,3 +31,6 @@ remove a group with **Delete**.
 Select a group name to open its overview: every agent in the group, where you
 can apply updates across the whole group at once and review each server's
 history.
+
+A group can also patch itself on a schedule. See
+[Patch policies and maintenance windows](/docs/using-sysward/patch-policies/).

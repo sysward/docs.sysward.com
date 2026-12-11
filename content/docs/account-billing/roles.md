@@ -28,6 +28,8 @@ in the organization.
 | Add hosts (see the install command and the agent API key, and install new hosts with that key) | Yes | Yes | No |
 | Delete hosts | Yes | Yes | No |
 | Hold and release packages | Yes | Yes | No |
+| Change a group's [patch policy](/docs/using-sysward/patch-policies/) | Yes | Yes | No |
+| See and preview a group's patch policy | Yes | Yes | Yes |
 | Acknowledge vulnerabilities | Yes | Yes | No |
 | Run managed macOS updates and Homebrew upgrades | Yes | No | No |
 | Change organization settings and the webhook | Yes | No | No |
