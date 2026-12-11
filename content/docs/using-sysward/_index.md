@@ -17,4 +17,5 @@ The day-to-day of running SysWard:
 - [CVEs](/docs/using-sysward/cves/) — vulnerabilities across your servers
 - [Remediating Vulnerabilities](/docs/using-sysward/remediation/) — the patch workflow
 - [Scheduled Jobs](/docs/using-sysward/scheduled_jobs/) — queued and completed work
+- [Patch policies and maintenance windows](/docs/using-sysward/patch-policies/) — patch a group automatically each week
 - [History & Audit Trail](/docs/using-sysward/history/) — what happened, and who did it
