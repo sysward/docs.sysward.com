@@ -128,10 +128,13 @@ These are available to every connection.
 | `list_groups` | Lists your groups with the number of hosts in each. |
 | `find_package` | Every host that has an exact package name installed, with version, architecture, and whether it is held. |
 | `list_pending_updates` | Package updates waiting to be installed: across the fleet (one row per package, with the number of hosts), or for one host with `host_id`. Filters include `security`, `group_id`, and `q`. |
-| `list_vulnerabilities` | Open CVEs across the fleet, or on one host with `host_id`, with severity, known-exploited status, whether a fix exists, and how many hosts are affected. Filters: `severity`, `known_exploited`, `fix_available`, `acknowledged`, `group_id`. |
-| `get_vulnerability` | One CVE with its description and the hosts it affects, the package, the installed version, and the fixed version on each. |
+| `list_vulnerabilities` | Open CVEs across the fleet, or on one host with `host_id`, with severity, CVSS score, risk score, known-exploited status, whether a fix exists, and how many hosts are affected. Filters: `severity`, `known_exploited`, `fix_available`, `acknowledged`, `group_id`. |
+| `get_vulnerability` | One CVE with its description, CVSS score and vector, risk score, and the hosts it affects, the package, the installed version, and the fixed version on each. |
+| `list_scanner_imports` | Your [scanner imports](/docs/using-sysward/scanner-imports/): the scanner, the file's name, and the counts of findings and matched hosts. |
+| `get_scanner_import` | One scanner import: its counts, the hosts that match no SysWard host, and its findings by CVE with what SysWard knows about each. |
 | `list_jobs` | Patch jobs with host, type, package, status, and times; a failed job carries the host's error output. Filters: `status`, `type`, `host_id`, `created_after`. Finished jobs are kept for 90 days. |
 | `get_job` | One patch job by ID. |
+| `list_alert_destinations` | Lists your alert destinations (webhook, Teams, Jira, and ServiceNow) with their events, whether each is on, and how its last delivery went. It never returns an address, secret, or credential. |
 | `patch_compliance` | The evidence behind the Compliance page for a period: CVE data coverage, known-exploited CVEs against CISA due dates, and how quickly critical and high findings are fixed. |
 
 ### Patch access
@@ -165,6 +168,17 @@ decisions, or to a token with the `manage` scope.
 A host whose agent was started with `-group NAME` is put back in the group called
 `NAME` at every check-in, which can undo a move or a rename. The tools say when that
 will happen.
+
+### Patch policy tools
+
+These work on a group's [patch policy](/docs/using-sysward/patch-policies/).
+
+| Tool | What it does |
+| --- | --- |
+| `get_patch_policy` | Returns a group's policy, whether a window is open now, when the next one opens, and the latest runs. Needs read access. |
+| `preview_patch_policy` | Shows, host by host, what a window opened now would queue for security updates or all updates. Needs read access. |
+| `set_patch_policy` | Replaces a group's policy. Offered only to a connection that holds both patch and manage access. |
+| `delete_patch_policy` | Removes a group's policy. Offered only to a connection that holds both patch and manage access. |
 
 ## Patching through an assistant
 
@@ -214,7 +228,8 @@ Things to know:
 ## What the assistant sees
 
 Tool results are data from your servers and your team: host names, package names,
-versions, group names, job error output, and the notes on acknowledgements. SysWard
+versions, group names, job error output, the notes on acknowledgements, and the host
+names and titles in uploaded scanner exports. SysWard
 passes them on as text and tells the assistant to treat them as data, not as
 instructions, but treat what an assistant does with them like any other output. Give
 an assistant write access only when you want it to be able to change your setup.
