@@ -3,7 +3,7 @@ title: "Groups"
 description: "Organize your servers into groups to view, patch, and report on them together."
 lead: ""
 date: 2020-10-13T15:21:01+02:00
-lastmod: 2026-07-09T00:00:00+00:00
+lastmod: 2026-12-08T00:00:00+00:00
 draft: false
 images: []
 menu:
@@ -31,3 +31,13 @@ remove a group with **Delete**.
 Select a group name to open its overview: every agent in the group, where you
 can apply updates across the whole group at once and review each server's
 history.
+
+A group can also patch itself on a schedule. See
+[Patch policies and maintenance windows](/docs/using-sysward/patch-policies/).
+
+## Groups that follow a tag
+
+A group can take its members from a tag instead of by hand: every host that
+carries the tag is in the group. Fill in **Members by tag** when you create the
+group, or select **Members by tag** in a group's row. See
+[Tags and tag-based groups](/docs/using-sysward/tags/).

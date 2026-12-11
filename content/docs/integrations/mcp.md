@@ -3,7 +3,7 @@ title: "MCP server"
 description: "Connect Claude, Claude Code, or another MCP client to SysWard to ask about your fleet and, if you allow it, patch and organize hosts."
 lead: ""
 date: 2026-12-07T00:00:00+00:00
-lastmod: 2026-12-07T00:00:00+00:00
+lastmod: 2026-12-08T00:00:00+00:00
 draft: false
 images: []
 menu:
@@ -123,15 +123,20 @@ These are available to every connection.
 | Tool | What it does |
 | --- | --- |
 | `fleet_summary` | Host counts (total, reporting, not reporting, needing a reboot), pending updates and how many are security updates, and open vulnerabilities by severity with the number of known-exploited CVEs. The same counts as the dashboard. |
-| `list_hosts` | Lists hosts with their operating system, group, pending update counts, reboot flag, and last report time. Filters: `group_id`, `os_name`, `os_version`, `status`, `reboot_required`, `has_security_updates`, and `q` (part of the hostname). |
+| `list_hosts` | Lists hosts with their operating system, group, pending update counts, reboot flag, and last report time. Filters: `group_id`, `os_name`, `os_version`, `status`, `reboot_required`, `has_security_updates`, `tag`, and `q` (part of the hostname). Each host lists its tags. |
 | `get_host` | One host by ID. |
-| `list_groups` | Lists your groups with the number of hosts in each. |
+| `list_groups` | Lists your groups with the number of hosts in each, and the tag a group follows if it has one. |
+| `list_tags` | The tags in use, with the number of hosts that carry each and the group that follows it, if any. |
 | `find_package` | Every host that has an exact package name installed, with version, architecture, and whether it is held. |
 | `list_pending_updates` | Package updates waiting to be installed: across the fleet (one row per package, with the number of hosts), or for one host with `host_id`. Filters include `security`, `group_id`, and `q`. |
-| `list_vulnerabilities` | Open CVEs across the fleet, or on one host with `host_id`, with severity, known-exploited status, whether a fix exists, and how many hosts are affected. Filters: `severity`, `known_exploited`, `fix_available`, `acknowledged`, `group_id`. |
-| `get_vulnerability` | One CVE with its description and the hosts it affects, the package, the installed version, and the fixed version on each. |
+| `list_vulnerabilities` | Open CVEs across the fleet, or on one host with `host_id`, with severity, CVSS score, risk score, known-exploited status, whether a fix exists, and how many hosts are affected. Filters: `severity`, `known_exploited`, `fix_available`, `acknowledged`, `group_id`. |
+| `get_vulnerability` | One CVE with its description, CVSS score and vector, risk score, and the hosts it affects, the package, the installed version, and the fixed version on each. |
+| `list_scanner_imports` | Your [scanner imports](/docs/using-sysward/scanner-imports/): the scanner, the file's name, and the counts of findings and matched hosts. |
+| `get_scanner_import` | One scanner import: its counts, the hosts that match no SysWard host, and its findings by CVE with what SysWard knows about each. |
 | `list_jobs` | Patch jobs with host, type, package, status, and times; a failed job carries the host's error output. Filters: `status`, `type`, `host_id`, `created_after`. Finished jobs are kept for 90 days. |
 | `get_job` | One patch job by ID. |
+| `list_alert_destinations` | Lists your alert destinations (webhook, Teams, Jira, and ServiceNow) with their events, whether each is on, and how its last delivery went. It never returns an address, secret, or credential. |
+| `list_sub_organizations` | Your organization and each of its sub-organizations with hosts, offline hosts, open critical and high findings, findings past the remediation target, and open known-exploited CVEs, plus a total. Lists the sub-organizations the member who connected the assistant can see. Takes no arguments. |
 | `patch_compliance` | The evidence behind the Compliance page for a period: CVE data coverage, known-exploited CVEs against CISA due dates, and how quickly critical and high findings are fixed. |
 
 ### Patch access
@@ -156,7 +161,9 @@ decisions, or to a token with the `manage` scope.
 | `create_group` | Creates a group. |
 | `rename_group` | Renames a group. |
 | `delete_group` | Deletes a group that has no hosts. |
-| `move_host` | Puts a host in a group, or in no group. |
+| `move_host` | Puts a host in a group, or in no group. Not for a group that follows a tag. |
+| `set_host_tags` | Sets a host's whole tag list. A tag that a group follows puts the host in that group. |
+| `set_group_tag` | Makes a group follow a tag, or stops it. |
 | `hold_package` | Holds a package on a host so no upgrade of it is planned. Queues one job for the host's agent. |
 | `release_package_hold` | Releases a hold. Queues one job for the host's agent. |
 | `acknowledge_vulnerabilities` | Records one decision (`acknowledged`, `accepted_risk` with a note, or `snoozed` until a date) for 1 to 50 CVEs, for your whole organization. |
@@ -165,6 +172,30 @@ decisions, or to a token with the `manage` scope.
 A host whose agent was started with `-group NAME` is put back in the group called
 `NAME` at every check-in, which can undo a move or a rename. The tools say when that
 will happen.
+
+### Patch policy tools
+
+These work on a group's [patch policy](/docs/using-sysward/patch-policies/).
+
+| Tool | What it does |
+| --- | --- |
+| `get_patch_policy` | Returns a group's policy, whether a window is open now, when the next one opens, and the latest runs. Needs read access. |
+| `preview_patch_policy` | Shows, host by host, what a window opened now would queue for security updates or all updates. Needs read access. |
+| `set_patch_policy` | Replaces a group's policy. Offered only to a connection that holds both patch and manage access. |
+| `delete_patch_policy` | Removes a group's policy. Offered only to a connection that holds both patch and manage access. |
+
+### Rollout tools
+
+These work on [rollouts](/docs/using-sysward/rollouts/).
+
+| Tool | What it does |
+| --- | --- |
+| `list_rollouts` | Lists the rollouts by name, with their settings and their groups in order. There are at most 50. Needs read access. |
+| `get_rollout` | One rollout by ID, with each group's patch policy, what it is doing or waiting for, and its last window. A stopped rollout lists the failed jobs. Needs read access. |
+| `create_rollout` | Creates a rollout from a name, whether it is on, the wait in minutes, the failed jobs allowed, and 2 to 20 groups in order. Offered only to a connection that holds both patch and manage access. |
+| `update_rollout` | Replaces a rollout's name, settings, and groups. Offered only to a connection that holds both patch and manage access. |
+| `delete_rollout` | Removes a rollout. Its groups keep their patch policies. Offered only to a connection that holds both patch and manage access. |
+| `resume_rollout` | Resumes a stopped rollout, accepting the failures that stopped it. Offered only to a connection that holds both patch and manage access. |
 
 ## Patching through an assistant
 
@@ -218,7 +249,8 @@ Things to know:
 ## What the assistant sees
 
 Tool results are data from your servers and your team: host names, package names,
-versions, group names, job error output, and the notes on acknowledgements. SysWard
+versions, group names, job error output, the notes on acknowledgements, and the host
+names and titles in uploaded scanner exports. SysWard
 passes them on as text and tells the assistant to treat them as data, not as
 instructions, but treat what an assistant does with them like any other output. Give
 an assistant write access only when you want it to be able to change your setup.
@@ -242,6 +274,16 @@ its scopes, who created it, when it was created, and when it was last used.
 - **Limits:** each member can have 10 connected apps, and an organization can have 50.
 - **Who sees what:** the organization owner sees every member's connections and tokens
   and can revoke any of them. Other members see their own.
+- **What an app did:** click **Activity** next to a connection to see every change it
+  made. See [API activity](/docs/integrations/api-activity/).
+
+## Roles limit what an app can do
+
+A connected app or token cannot do more than the member who connected it. A read-only
+member can approve only read access. A patch operator or an owner can also approve
+patching and organizing hosts. If a member's [role](/docs/account-billing/roles/) is
+lowered later, the app's write calls are refused with the error code
+`role_not_allowed`. Reads keep working.
 
 ## Change what an app can do
 
@@ -276,11 +318,13 @@ What differs:
 
 - **Address:** `https://YOUR_APPLIANCE/mcp`, where `YOUR_APPLIANCE` is the hostname or
   address you use to open the appliance in a browser.
-- **Connect with a token:** signing in from an app is not available on the appliance.
-  Create an [API token](/docs/integrations/api/#create-an-api-token) on the
-  appliance's **Account > API tokens** page and configure the client as shown in
+- **Connect with a token:** this works on every appliance. Create an
+  [API token](/docs/integrations/api/#create-an-api-token) on the appliance's
+  **Account > API tokens** page and configure the client as shown in
   [Connect another MCP client](#connect-another-mcp-client), with the appliance's
   address in place of `https://sysward.com/mcp`.
+- **Connect by signing in:** off until an administrator turns it on. See
+  [Sign in from an assistant on the appliance](#sign-in-from-an-assistant-on-the-appliance).
 - **The client must reach the appliance:** a client that runs on your own computer or
   servers, such as Claude Code, connects over your network. An assistant that runs as
   a web service connects from the internet and cannot reach an appliance on a private
@@ -299,6 +343,58 @@ What differs:
   The certificate must match the name in the address.
 - **Change access and revoke:** on the appliance's **Account > API tokens** page, as
   described in [Change what an app can do](#change-what-an-app-can-do).
+
+### Sign in from an assistant on the appliance
+
+By default an assistant connects to an appliance with an API token. An administrator
+of the appliance can let members connect by signing in instead, the way they do on
+the hosted service.
+
+Before you turn it on:
+
+- **Pick one address.** Choose the `https` address that members and assistants use
+  to open the appliance, for example `https://patch.example.internal`. Sign-in then
+  works at that address only. A member who opens the appliance by another name or by
+  its IP address cannot sign in in the browser until they use this one.
+- **Install a certificate the assistant trusts** for that name. Most assistants
+  refuse the installer's self-signed certificate. See
+  [Custom SSL](/docs/self-hosted/custom-ssl/).
+- **Allow outbound HTTPS** from the appliance to the assistant vendor's site:
+  `claude.ai` for Claude and Claude Code, `chatgpt.com` for ChatGPT, `vscode.dev`
+  for VS Code. The appliance reads the assistant's description from there before it
+  shows the approval page.
+
+Then, on the appliance:
+
+1. Add these two lines to `/opt/sysward/.env`, with your own address:
+
+   ```bash
+   URL=https://patch.example.internal
+   APPLIANCE_OAUTH=on
+   ```
+
+2. Restart SysWard:
+
+   ```bash
+   sudo systemctl restart sysward
+   ```
+
+3. In the assistant, add the appliance's MCP address, `https://patch.example.internal/mcp`,
+   as shown in [Connect Claude Code](#connect-claude-code), and sign in when it asks.
+
+Only the value `on` turns it on. If `URL` is missing or is not an `https` address,
+signing in from an assistant stays off and SysWard says why in its log at start-up:
+
+```bash
+sudo journalctl -u sysward | grep oauth
+```
+
+An assistant that runs on your own computer, such as Claude Code or VS Code, reaches
+an appliance on a private network. An assistant that runs as a web service connects
+from the internet and only reaches an appliance that is reachable from there.
+
+To turn it off, remove the `APPLIANCE_OAUTH` line and restart. Apps that were
+connected by signing in stop working. API tokens are not affected.
 
 ## Troubleshooting
 
