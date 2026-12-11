@@ -92,6 +92,11 @@ report to the sub-organization.
 The command on your own organization's Install page enrolls hosts in your own
 organization. Read-only access shows no install command.
 
+A host that names a group at install joins it. When that group has a patch policy
+switched on, the host joins only if the access the command belongs to is patch
+operator or owner in the sub-organization. The role the member has in your own
+organization does not count there.
+
 {{< alert icon="⚠️" text="If a member's access to a sub-organization is removed, or the member leaves your organization, hosts that were installed with that member's command for it stop reporting until they are reinstalled with a current command. To reinstall, run the current install command on the host." >}}
 
 ## Compare organizations
@@ -117,8 +122,9 @@ sub-organization has no hosts, so delete its hosts first. The page tells you
 how many are left.
 
 When it is removed, members can no longer switch into it, its install commands stop
-working, and its settings and audit log are no longer reachable. This cannot be undone
-from the app.
+working, and its settings and audit log are no longer reachable. Its patch policies,
+rollouts, alert destinations, alert rules, and scheduled reports are switched off.
+This cannot be undone from the app.
 
 ## What stays with your organization
 
@@ -126,8 +132,12 @@ from the app.
   two-factor authentication apply there. See
   [Single sign-on](/docs/account-billing/single-sign-on/).
 - **API tokens and connected assistants.** They are created in your own organization
-  and act for it. The API tokens and single sign-on pages are not available inside a
-  sub-organization.
+  and act for it. The API tokens, API activity, and single sign-on pages are not
+  available inside a sub-organization.
+- **Email.** Alert emails, the weekly digest, and scheduled reports of a
+  sub-organization go to its own members, the people invited into it. Access given
+  from your organization does not add a recipient. Alert destinations such as a
+  webhook or a chat channel work in a sub-organization as anywhere.
 - **The subscription.** A sub-organization is covered by your organization's
   [subscription](/docs/account-billing/subscription/).
 
