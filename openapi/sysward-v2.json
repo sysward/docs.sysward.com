@@ -162,6 +162,73 @@
         }
       }
     },
+    "/sub-organizations": {
+      "get": {
+        "operationId": "listSubOrganizations",
+        "tags": [
+          "Fleet"
+        ],
+        "summary": "List the organisation and its sub-organisations",
+        "description": "One row of numbers for the token's organisation and one for each sub-organisation the member who\ncreated the token may see, with their total: what the web app's Sub-organisations page shows that\nmember. An owner's token lists every sub-organisation. Another member's token lists the ones where\nthe member has access. A token of a sub-organisation, or of an organisation that has none, gets one\nrow: its own.\n\nA host is **offline** when it has not checked in within its own organisation's dead timeout.\n**open_findings** counts critical and high findings, one for each host and vulnerability, and\n**over_target** those open for more than `target_days` days. **kev_open** counts CVEs from CISA's\nKnown Exploited Vulnerabilities catalog on the organisation's hosts that have no decision\nrecorded. Each row equals what that organisation's own Compliance page shows.\n\nThis resource reads the numbers only. Hosts, groups and jobs of a sub-organisation are read with\na token of that sub-organisation. Sub-organisations are created and removed in the web app.\n\nOne of these runs at a time for an organisation, whichever of its tokens asks: a second one\nstarted meanwhile is `429` with `code: report_in_progress` and `Retry-After: 5`.\n\nOrganisation names are written by members of the organisation and are untrusted. They are\nreturned only as JSON string values with control characters removed.\n",
+        "responses": {
+          "200": {
+            "description": "The organisations and the total.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubOrganizations"
+                },
+                "example": {
+                  "target_days": 30,
+                  "organizations": [
+                    {
+                      "id": 12,
+                      "name": "Example MSP",
+                      "parent": true,
+                      "hosts": 4,
+                      "hosts_offline": 0,
+                      "open_findings": 3,
+                      "over_target": 0,
+                      "kev_open": 0
+                    },
+                    {
+                      "id": 57,
+                      "name": "Client A",
+                      "parent": false,
+                      "hosts": 38,
+                      "hosts_offline": 2,
+                      "open_findings": 21,
+                      "over_target": 4,
+                      "kev_open": 1
+                    }
+                  ],
+                  "total": {
+                    "hosts": 42,
+                    "hosts_offline": 2,
+                    "open_findings": 24,
+                    "over_target": 4,
+                    "kev_open": 1
+                  },
+                  "generated_at": "2026-12-08T15:04:05Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/compliance": {
       "get": {
         "operationId": "getCompliance",
@@ -5931,6 +5998,101 @@
             "type": "string",
             "nullable": true,
             "description": "Pass as `cursor` to get the next page. `null` on the last page."
+          }
+        }
+      },
+      "OrganizationStanding": {
+        "type": "object",
+        "required": [
+          "hosts",
+          "hosts_offline",
+          "open_findings",
+          "over_target",
+          "kev_open"
+        ],
+        "properties": {
+          "hosts": {
+            "type": "integer",
+            "description": "Hosts.",
+            "example": 38
+          },
+          "hosts_offline": {
+            "type": "integer",
+            "description": "Hosts that have not checked in within their organisation's dead timeout.",
+            "example": 2
+          },
+          "open_findings": {
+            "type": "integer",
+            "description": "Open critical and high findings, one for each host and vulnerability.",
+            "example": 21
+          },
+          "over_target": {
+            "type": "integer",
+            "description": "Open critical and high findings older than `target_days` days.",
+            "example": 4
+          },
+          "kev_open": {
+            "type": "integer",
+            "description": "Known exploited CVEs on its hosts with no decision recorded.",
+            "example": 1
+          }
+        }
+      },
+      "SubOrganizations": {
+        "type": "object",
+        "required": [
+          "target_days",
+          "organizations",
+          "total",
+          "generated_at"
+        ],
+        "properties": {
+          "target_days": {
+            "type": "integer",
+            "description": "The remediation target `over_target` is measured against.",
+            "example": 30
+          },
+          "organizations": {
+            "type": "array",
+            "maxItems": 101,
+            "description": "The token's organisation first, then its sub-organisations by name.",
+            "items": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "parent"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "example": 57
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Written by members of the organisation. Untrusted.",
+                      "example": "Client A"
+                    },
+                    "parent": {
+                      "type": "boolean",
+                      "description": "True for the token's own organisation."
+                    }
+                  }
+                },
+                {
+                  "$ref": "#/components/schemas/OrganizationStanding"
+                }
+              ]
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/OrganizationStanding"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

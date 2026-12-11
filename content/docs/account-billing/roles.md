@@ -70,6 +70,12 @@ Members that sign in through
 from the groups their identity provider sends. See
 [Group mappings](/docs/account-billing/single-sign-on/#group-mappings).
 
+## Roles in sub-organizations
+
+A member has a separate role in each [sub-organization](/docs/account-billing/sub-organizations/)
+they can access, and it does not have to match their role in your own organization.
+The roles mean the same in every organization.
+
 ## Roles and the agent API key
 
 Each member has an agent API key, and the install command carries it. A new host can be

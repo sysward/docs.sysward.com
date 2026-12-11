@@ -72,6 +72,64 @@ Body (`application/json`):
 | 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
 | 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
 
+### `GET /sub-organizations`
+
+**List the organisation and its sub-organisations.** One row of numbers for the token's organisation and one for each sub-organisation the member who
+created the token may see, with their total: what the web app's Sub-organisations page shows that
+member. An owner's token lists every sub-organisation. Another member's token lists the ones where
+the member has access. A token of a sub-organisation, or of an organisation that has none, gets one
+row: its own.
+
+A host is **offline** when it has not checked in within its own organisation's dead timeout.
+**open_findings** counts critical and high findings, one for each host and vulnerability, and
+**over_target** those open for more than `target_days` days. **kev_open** counts CVEs from CISA's
+Known Exploited Vulnerabilities catalog on the organisation's hosts that have no decision
+recorded. Each row equals what that organisation's own Compliance page shows.
+
+This resource reads the numbers only. Hosts, groups and jobs of a sub-organisation are read with
+a token of that sub-organisation. Sub-organisations are created and removed in the web app.
+
+One of these runs at a time for an organisation, whichever of its tokens asks: a second one
+started meanwhile is `429` with `code: report_in_progress` and `Retry-After: 5`.
+
+Organisation names are written by members of the organisation and are untrusted. They are
+returned only as JSON string values with control characters removed.
+
+**Required scope:** `read`
+
+**Success response:** `200` — The organisations and the total.
+
+Body (`application/json`):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `target_days` | integer | The remediation target `over_target` is measured against. |
+| `organizations` | array of object | The token's organisation first, then its sub-organisations by name. At most 101 items. |
+| `organizations[].id` | integer |  |
+| `organizations[].name` | string | Written by members of the organisation. Untrusted. |
+| `organizations[].parent` | boolean | True for the token's own organisation. |
+| `organizations[].hosts` | integer | Hosts. |
+| `organizations[].hosts_offline` | integer | Hosts that have not checked in within their organisation's dead timeout. |
+| `organizations[].open_findings` | integer | Open critical and high findings, one for each host and vulnerability. |
+| `organizations[].over_target` | integer | Open critical and high findings older than `target_days` days. |
+| `organizations[].kev_open` | integer | Known exploited CVEs on its hosts with no decision recorded. |
+| `total` | object |  |
+| `total.hosts` | integer | Hosts. |
+| `total.hosts_offline` | integer | Hosts that have not checked in within their organisation's dead timeout. |
+| `total.open_findings` | integer | Open critical and high findings, one for each host and vulnerability. |
+| `total.over_target` | integer | Open critical and high findings older than `target_days` days. |
+| `total.kev_open` | integer | Known exploited CVEs on its hosts with no decision recorded. |
+| `generated_at` | string (date-time) |  |
+
+**Errors:**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 401 Unauthorized | `unauthorized` | The token is missing, malformed, unknown, expired or revoked, or its organisation does not have API access. The response is identical for every one of these reasons. |
+| 403 Forbidden | `insufficient_scope` | The token is valid but does not have the scope this endpoint needs (`read` for a `GET`, `patch` for creating and cancelling patch jobs, `manage` for organising). |
+| 429 Too Many Requests | `rate_limited`, `create_in_progress`, `idempotency_storage_full` | The token used its allowance (`rate_limited`), or, for `POST /jobs`, another request is creating jobs for the organization (`create_in_progress`, `Retry-After: 2`; retry the same request with the same key), or the token's stored responses are full (`idempotency_storage_full`, `Retry-After: 3600`). Wait `Retry-After` seconds. |
+| 500 Internal Server Error | `internal_error` | Something went wrong on our side. Retry, and quote the request ID if it keeps happening. |
+
 ## Hosts
 
 The machines running the SysWard agent.
