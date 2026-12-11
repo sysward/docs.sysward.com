@@ -54,7 +54,7 @@ Pick a date and time to schedule the upgrade instead of running it immediately.
 #### Homebrew on a Mac
 
 On a Mac, the Pending tab lists the Homebrew formulae and casks (applications)
-that have a newer version. The organization's owner can upgrade them:
+that have a newer version. An owner of the organization can upgrade them:
 
 * **Upgrade** on a row upgrades that formula or cask.
 * **Upgrade all casks** queues an upgrade for every cask in the list, one job

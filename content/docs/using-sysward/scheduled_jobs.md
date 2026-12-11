@@ -28,3 +28,6 @@ pages all land here. Each row shows:
 - **Scheduled By** — the user who queued it
 
 Use **Cancel** in the Actions column to stop a job that hasn't run yet.
+
+A scheduled job runs once. To patch a group every week in a maintenance window, use a
+[patch policy](/docs/using-sysward/patch-policies/).
