@@ -138,9 +138,10 @@ same `404`.
 
 | Scope | Operations |
 | --- | --- |
-| `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/scanner-imports`, `/scanner-imports/{id}`, `/export/hosts`, `/export/vulnerabilities`. |
+| `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/scanner-imports`, `/scanner-imports/{id}`, `/export/hosts`, `/export/vulnerabilities`, `/alerts/destinations`, `/alerts/deliveries`. |
 | `patch` | `POST /jobs`, `DELETE /jobs/{id}`, `DELETE /schedules/{id}`. |
 | `manage` | `POST /groups`, `PATCH /groups/{id}`, `DELETE /groups/{id}`, `PUT /hosts/{id}/group`, `POST /hosts/{id}/holds`, `POST /hosts/{id}/holds/release`, `PUT /vulnerabilities/{cve}/acknowledgement`, `DELETE /vulnerabilities/{cve}/acknowledgement`, `POST /scanner-imports`, `DELETE /scanner-imports/{id}`. |
+| `patch` and `manage` | `PUT /groups/{id}/policy`, `DELETE /groups/{id}/policy`. See [Patch policies](#patch-policies). |
 
 `GET /openapi.json` is the one operation that needs no token. Every write is made in
 one transaction (all of it happens or none of it does) and is recorded in your
@@ -311,6 +312,24 @@ list in the report holds at most 50 entries and has a `*_total` beside it.
 An organization can have one report running at a time and can start 6 a minute. A
 second report while one runs is `429` with `code: report_in_progress` and
 `Retry-After: 5`.
+
+## Alert destinations
+
+Two operations let you read the [alert destinations](/docs/integrations/alerts/) of your
+organization and what was sent to them. Both need the `read` scope.
+
+- `GET /alerts/destinations` returns `{"data": [...]}` with one entry for each destination:
+  `id`, `kind`, `name`, `host`, `event_types`, `enabled`, `disabled_reason`,
+  `last_delivery_at`, `last_delivery_status`, and `created_at`. It is not paged, because an
+  organization has at most 10.
+- `GET /alerts/deliveries` returns the delivery log, newest first, as
+  `{"data": [...], "next_cursor": ...}`. Each delivery has `id`, `destination` (`id` and
+  `name`), `event_id`, `event_type`, `status`, `attempts`, `http_status`, `error`, `ticket`,
+  `created_at`, `last_attempt_at`, and `next_attempt_at`. It accepts `destination_id`,
+  `status`, `limit`, and `cursor`. Deliveries are kept for 30 days.
+
+An address, a signing secret, or a credential is never returned. You cannot create or
+change a destination with an API token: do that on the Alerts page, as an owner.
 
 ## Worked examples
 
@@ -523,8 +542,9 @@ Name the targets with `hosts` (1 to 500 host IDs) or `group_id`, never both. Add
 `run_at` (RFC 3339, in the future, at most 366 days ahead) to schedule the jobs
 instead of queueing them now. There is one entry in `results` per host. Packages that
 got no job are in `skipped` with a `reason`: `held`, `already_queued`,
-`already_scheduled`, `not_pending`, `unsupported_host`, `shared_identity`, or
-`no_fix`.
+`already_scheduled`, `not_pending`, `invalid_name`, `unsupported_host`,
+`shared_identity`, or `no_fix`. `invalid_name` means the name the host reported for
+the package is not a plain package name, and SysWard never creates a job for one.
 
 Follow a job with `GET /jobs/{id}`, whose `status` is `pending`, `completed`,
 `failed`, or `cancelled`. Cancel one that has not started with `DELETE /jobs/{id}`.
@@ -640,6 +660,52 @@ recognised, is refused with `422` and a `code` that says why, and nothing is sto
 Your organization keeps its 10 most recent imports, can run one import at a time, and
 can start 6 a minute. See [Scanner imports](/docs/using-sysward/scanner-imports/) for
 the supported exports and how hosts are matched.
+
+## Patch policies
+
+A [patch policy](/docs/using-sysward/patch-policies/) patches a group automatically
+in a weekly maintenance window. A group has at most one.
+
+| Operation | Scope | What it does |
+| --- | --- | --- |
+| `GET /groups/{id}/policy` | `read` | Returns `policy` (or `null`), `current_window`, `next_window`, and `runs`. |
+| `GET /groups/{id}/policy/preview?updates=security` | `read` | Shows what a window opened now would queue. `updates` is `security` or `all`. |
+| `PUT /groups/{id}/policy` | `patch` and `manage` | Replaces the policy. |
+| `DELETE /groups/{id}/policy` | `patch` and `manage` | Removes the policy. It answers `204`, also when there was no policy. |
+
+`PUT` and `DELETE` need a token with **both** the `patch` and `manage` scopes. A token
+with only one of them is refused with `403`.
+
+`PUT` replaces the whole policy, so the body needs all six fields:
+
+| Field | Value |
+| --- | --- |
+| `enabled` | `true` or `false`. |
+| `updates` | `security` or `all`. |
+| `days` | An array of `sun`, `mon`, `tue`, `wed`, `thu`, `fri`, `sat`. |
+| `start` | The start time as `HH:MM`. |
+| `duration_minutes` | From 30 to 1440. |
+| `timezone` | An IANA name such as `Europe/London`. |
+
+```bash
+curl -sS -X PUT "https://sysward.com/api/v2/groups/7/policy" \
+  -H "Authorization: Bearer $SYSWARD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"enabled": true, "updates": "security", "days": ["tue", "sat"], "start": "02:00", "duration_minutes": 120, "timezone": "Europe/London"}'
+```
+
+A token with `manage` but not `patch` cannot put hosts under a policy that is
+switched on, or remove a policy. These requests are refused with `403` and the code
+`insufficient_scope`:
+
+- moving a host into a group whose policy is switched on
+- releasing a package hold on a host in such a group
+- renaming a group whose policy is switched on
+- renaming or deleting a group when another group of the same name has a policy
+  switched on, because hosts that report that name would then join it
+- deleting a group that has a policy
+
+Deleting a group deletes its policy, and the audit log records both.
 
 ## On the appliance
 

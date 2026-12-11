@@ -54,7 +54,7 @@ risk score is estimated from the severity.
 **Risk** is one number from 0 to 100 for each CVE, to sort by. Half of it is how
 severe the CVE is and half is how likely it is to be exploited:
 
-```
+```text
 risk = 5 x severity + 50 x likelihood     (rounded to a whole number)
 ```
 
