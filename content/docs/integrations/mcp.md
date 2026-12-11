@@ -129,10 +129,13 @@ These are available to every connection.
 | `list_tags` | The tags in use, with the number of hosts that carry each and the group that follows it, if any. |
 | `find_package` | Every host that has an exact package name installed, with version, architecture, and whether it is held. |
 | `list_pending_updates` | Package updates waiting to be installed: across the fleet (one row per package, with the number of hosts), or for one host with `host_id`. Filters include `security`, `group_id`, and `q`. |
-| `list_vulnerabilities` | Open CVEs across the fleet, or on one host with `host_id`, with severity, known-exploited status, whether a fix exists, and how many hosts are affected. Filters: `severity`, `known_exploited`, `fix_available`, `acknowledged`, `group_id`. |
-| `get_vulnerability` | One CVE with its description and the hosts it affects, the package, the installed version, and the fixed version on each. |
+| `list_vulnerabilities` | Open CVEs across the fleet, or on one host with `host_id`, with severity, CVSS score, risk score, known-exploited status, whether a fix exists, and how many hosts are affected. Filters: `severity`, `known_exploited`, `fix_available`, `acknowledged`, `group_id`. |
+| `get_vulnerability` | One CVE with its description, CVSS score and vector, risk score, and the hosts it affects, the package, the installed version, and the fixed version on each. |
+| `list_scanner_imports` | Your [scanner imports](/docs/using-sysward/scanner-imports/): the scanner, the file's name, and the counts of findings and matched hosts. |
+| `get_scanner_import` | One scanner import: its counts, the hosts that match no SysWard host, and its findings by CVE with what SysWard knows about each. |
 | `list_jobs` | Patch jobs with host, type, package, status, and times; a failed job carries the host's error output. Filters: `status`, `type`, `host_id`, `created_after`. Finished jobs are kept for 90 days. |
 | `get_job` | One patch job by ID. |
+| `list_alert_destinations` | Lists your alert destinations (webhook, Teams, Jira, and ServiceNow) with their events, whether each is on, and how its last delivery went. It never returns an address, secret, or credential. |
 | `patch_compliance` | The evidence behind the Compliance page for a period: CVE data coverage, known-exploited CVEs against CISA due dates, and how quickly critical and high findings are fixed. |
 
 ### Patch access
@@ -168,6 +171,17 @@ decisions, or to a token with the `manage` scope.
 A host whose agent was started with `-group NAME` is put back in the group called
 `NAME` at every check-in, which can undo a move or a rename. The tools say when that
 will happen.
+
+### Patch policy tools
+
+These work on a group's [patch policy](/docs/using-sysward/patch-policies/).
+
+| Tool | What it does |
+| --- | --- |
+| `get_patch_policy` | Returns a group's policy, whether a window is open now, when the next one opens, and the latest runs. Needs read access. |
+| `preview_patch_policy` | Shows, host by host, what a window opened now would queue for security updates or all updates. Needs read access. |
+| `set_patch_policy` | Replaces a group's policy. Offered only to a connection that holds both patch and manage access. |
+| `delete_patch_policy` | Removes a group's policy. Offered only to a connection that holds both patch and manage access. |
 
 ## Patching through an assistant
 
@@ -217,7 +231,8 @@ Things to know:
 ## What the assistant sees
 
 Tool results are data from your servers and your team: host names, package names,
-versions, group names, job error output, and the notes on acknowledgements. SysWard
+versions, group names, job error output, the notes on acknowledgements, and the host
+names and titles in uploaded scanner exports. SysWard
 passes them on as text and tells the assistant to treat them as data, not as
 instructions, but treat what an assistant does with them like any other output. Give
 an assistant write access only when you want it to be able to change your setup.
@@ -241,6 +256,8 @@ its scopes, who created it, when it was created, and when it was last used.
 - **Limits:** each member can have 10 connected apps, and an organization can have 50.
 - **Who sees what:** the organization owner sees every member's connections and tokens
   and can revoke any of them. Other members see their own.
+- **What an app did:** click **Activity** next to a connection to see every change it
+  made. See [API activity](/docs/integrations/api-activity/).
 
 ## Roles limit what an app can do
 
@@ -283,11 +300,13 @@ What differs:
 
 - **Address:** `https://YOUR_APPLIANCE/mcp`, where `YOUR_APPLIANCE` is the hostname or
   address you use to open the appliance in a browser.
-- **Connect with a token:** signing in from an app is not available on the appliance.
-  Create an [API token](/docs/integrations/api/#create-an-api-token) on the
-  appliance's **Account > API tokens** page and configure the client as shown in
+- **Connect with a token:** this works on every appliance. Create an
+  [API token](/docs/integrations/api/#create-an-api-token) on the appliance's
+  **Account > API tokens** page and configure the client as shown in
   [Connect another MCP client](#connect-another-mcp-client), with the appliance's
   address in place of `https://sysward.com/mcp`.
+- **Connect by signing in:** off until an administrator turns it on. See
+  [Sign in from an assistant on the appliance](#sign-in-from-an-assistant-on-the-appliance).
 - **The client must reach the appliance:** a client that runs on your own computer or
   servers, such as Claude Code, connects over your network. An assistant that runs as
   a web service connects from the internet and cannot reach an appliance on a private
@@ -306,6 +325,58 @@ What differs:
   The certificate must match the name in the address.
 - **Change access and revoke:** on the appliance's **Account > API tokens** page, as
   described in [Change what an app can do](#change-what-an-app-can-do).
+
+### Sign in from an assistant on the appliance
+
+By default an assistant connects to an appliance with an API token. An administrator
+of the appliance can let members connect by signing in instead, the way they do on
+the hosted service.
+
+Before you turn it on:
+
+- **Pick one address.** Choose the `https` address that members and assistants use
+  to open the appliance, for example `https://patch.example.internal`. Sign-in then
+  works at that address only. A member who opens the appliance by another name or by
+  its IP address cannot sign in in the browser until they use this one.
+- **Install a certificate the assistant trusts** for that name. Most assistants
+  refuse the installer's self-signed certificate. See
+  [Custom SSL](/docs/self-hosted/custom-ssl/).
+- **Allow outbound HTTPS** from the appliance to the assistant vendor's site:
+  `claude.ai` for Claude and Claude Code, `chatgpt.com` for ChatGPT, `vscode.dev`
+  for VS Code. The appliance reads the assistant's description from there before it
+  shows the approval page.
+
+Then, on the appliance:
+
+1. Add these two lines to `/opt/sysward/.env`, with your own address:
+
+   ```bash
+   URL=https://patch.example.internal
+   APPLIANCE_OAUTH=on
+   ```
+
+2. Restart SysWard:
+
+   ```bash
+   sudo systemctl restart sysward
+   ```
+
+3. In the assistant, add the appliance's MCP address, `https://patch.example.internal/mcp`,
+   as shown in [Connect Claude Code](#connect-claude-code), and sign in when it asks.
+
+Only the value `on` turns it on. If `URL` is missing or is not an `https` address,
+signing in from an assistant stays off and SysWard says why in its log at start-up:
+
+```bash
+sudo journalctl -u sysward | grep oauth
+```
+
+An assistant that runs on your own computer, such as Claude Code or VS Code, reaches
+an appliance on a private network. An assistant that runs as a web service connects
+from the internet and only reaches an appliance that is reachable from there.
+
+To turn it off, remove the `APPLIANCE_OAUTH` line and restart. Apps that were
+connected by signing in stop working. API tokens are not affected.
 
 ## Troubleshooting
 

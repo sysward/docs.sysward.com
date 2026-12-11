@@ -72,6 +72,7 @@ plain tag.
 | A host carries the tag of one tag-based group at most. | Carrying two would put it in two groups. SysWard refuses the change and names the conflict. |
 | You cannot move a host into or out of a tag-based group by hand. | Its tag decides. Change the host's tags instead. The move dialog says which tag holds the host. |
 | An agent started with `-group` does not move a tagged host. | A host that carries a group's tag stays in that group, and an agent cannot put itself into a tag-based group by naming it. |
+| Through the API, tagging a host into a group whose patch policy is switched on needs the `patch` scope as well as `manage`. | The host is then patched in that group's window. See [Patch policies and maintenance windows](/docs/using-sysward/patch-policies/). |
 
 Deleting a tag-based group works as for any group. The hosts keep the tag as a
 plain tag.

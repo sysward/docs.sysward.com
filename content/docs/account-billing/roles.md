@@ -29,12 +29,17 @@ in the organization.
 | Add hosts (see the install command and the agent API key, and install new hosts with that key) | Yes | Yes | No |
 | Delete hosts | Yes | Yes | No |
 | Hold and release packages | Yes | Yes | No |
+| Change a group's [patch policy](/docs/using-sysward/patch-policies/) | Yes | Yes | No |
+| See and preview a group's patch policy | Yes | Yes | Yes |
 | Acknowledge vulnerabilities | Yes | Yes | No |
+| Upload and delete [scanner imports](/docs/using-sysward/scanner-imports/) | Yes | Yes | No |
 | Run managed macOS updates and Homebrew upgrades | Yes | No | No |
 | Change organization settings and the webhook | Yes | No | No |
 | Invite and remove members, and change their roles | Yes | No | No |
 | Configure [single sign-on](/docs/account-billing/single-sign-on/) | Yes | No | No |
 | See the [audit log](/docs/account-billing/audit-log/) | Yes | No | No |
+| See the [API activity](/docs/integrations/api-activity/) of their own tokens and apps | Yes | Yes | Yes |
+| See the API activity of every member's tokens and apps | Yes | No | No |
 
 ## The organization's creator
 
