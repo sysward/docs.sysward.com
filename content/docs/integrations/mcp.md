@@ -222,6 +222,9 @@ Things to know:
   candidate version changed, or that was held or queued in the meantime, is skipped
   and counted as `changed_since_plan`. Updates that appeared after the plan are not
   created; they are counted as `new_since_plan`, and a new plan includes them.
+- A Mac is planned for Homebrew upgrades only, and only for a connection or token
+  created by an owner of the organization. Anything else on a Mac is skipped as an
+  unsupported host. Apple's own updates are requested in the web app.
 - Scheduling a patch for a later time is not available through MCP. Use the
   [REST API](/docs/integrations/api/) or the web app.
 - A job cannot be undone once the agent on its host has started it. `cancel_job` only

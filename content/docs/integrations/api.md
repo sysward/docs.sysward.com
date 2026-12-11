@@ -580,7 +580,7 @@ The answer has the same shape, with `dry_run: false` and real job IDs. The reque
 
 | `type` | Upgrades |
 | --- | --- |
-| `upgrade_all` | Every pending update on each host, except held packages and ones already queued. |
+| `upgrade_all` | Every pending update on each host, except held packages and ones already queued. On a Mac: every pending Homebrew update. |
 | `upgrade_packages` | The packages in `packages` (1 to 100 names), where each is a pending update. |
 | `fix_vulnerability` | What fixes the CVE in `cve` on each host. |
 
@@ -591,6 +591,11 @@ got no job are in `skipped` with a `reason`: `held`, `already_queued`,
 `already_scheduled`, `not_pending`, `invalid_name`, `unsupported_host`,
 `shared_identity`, or `no_fix`. `invalid_name` means the name the host reported for
 the package is not a plain package name, and SysWard never creates a job for one.
+
+A Mac is included for Homebrew upgrades only, and only for a token created by an
+owner of the organization. It is never included with `run_at`: there are no
+scheduled upgrades on Macs. Anything else on a Mac is skipped with
+`unsupported_host`. Apple's own updates are requested in the web app.
 
 Follow a job with `GET /jobs/{id}`, whose `status` is `pending`, `completed`,
 `failed`, or `cancelled`. Cancel one that has not started with `DELETE /jobs/{id}`.
