@@ -3,7 +3,7 @@
   "info": {
     "title": "SysWard API",
     "version": "2.0.0",
-    "description": "The SysWard API lets you read your hosts, groups, packages, pending updates, vulnerabilities and\npatch jobs from scripts, pipelines and other tools. It is available on SysWard Cloud and on the SysWard appliance, on every plan.\n\nMost endpoints are a `GET`. Writes need a scope beyond `read`: `patch` for creating patch jobs\n(`POST /jobs`) and cancelling them (`DELETE /jobs/{id}`, `DELETE /schedules/{id}`), and `manage` for\norganising: creating, renaming and deleting groups, moving hosts between groups, holding packages and\nacknowledging vulnerabilities.\n\n## Authentication\n\nCreate a token under **Account > API tokens** and send it as a bearer token:\n\n```\nAuthorization: Bearer swt_...\n```\n\nA token belongs to one organisation and only ever sees that organisation's data. It is shown\nonce when you create it and cannot be recovered; SysWard stores only a hash of it. Revoke a\ntoken at any time from the same page. A token sent in the query string is rejected with `400`.\n\nA token carries scopes. `read` allows every `GET`; every token has it. `patch` additionally allows\ncreating and cancelling patch jobs and scheduled jobs. `manage` additionally allows the organising\nwrites above. The two are independent: a token with `read` and `manage` can organise but cannot create\npatch jobs, and a token with `read` and `patch` cannot organise. A valid token without the scope an\nendpoint needs gets `403` with `code: insufficient_scope`.\n\nA missing, malformed, unknown, expired or revoked token, and a token of an organisation that\ndoes not have API access yet, all get the same `401` response.\n\n## Conventions\n\n* Field names are `snake_case`. Timestamps are RFC 3339 in UTC.\n* IDs are the integers that appear in the web app's URLs.\n* Lists use cursor pagination: `limit` (default 100, at most 500; larger values are capped) and\n  `cursor`. The response is `{\"data\": [...], \"next_cursor\": \"...\" | null}`. Pass `next_cursor`\n  back as `cursor` until it is `null`. Every list is ordered by a stable key (an `id`, a package\n  name or a CVE id; each endpoint says which), so a list never skips or repeats a row while\n  hosts check in. A cursor works only on the list it came from.\n* An ID that belongs to another organisation and an ID that does not exist return the same `404`.\n* Names, versions and error output that hosts report are not under SysWard's control. They are\n  returned only as JSON string values with control characters removed. Treat them as untrusted\n  input in your own tools.\n* Filters that name another organisation's group or host match nothing and return an empty\n  list, exactly like a group or host that does not exist.\n* Additive changes (new fields, endpoints and optional parameters) are not breaking. Write your\n  client to ignore fields it does not know.\n\n## Errors\n\nEvery error is `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457))\nwith a stable `code`, a human-readable `detail` and the `request_id`. Quote the request ID when\nyou contact support. Send your own `X-Request-Id` (up to 64 letters, digits, `.`, `_` or `-`) to\nhave it echoed back.\n\n## Rate limits\n\n600 requests a minute per token for reads and 60 for writes (every request that is not a `GET`). Every authenticated response carries\n`RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` (seconds until the allowance is\nfull again). A response with status `429` also carries `Retry-After`. Each web server counts on\nits own, so treat the limit as \"at least\" this many. An export counts as one request.\n\n## Writes\n\nA write is made in one transaction: all of it happens or none of it does. Every write is recorded\nin the organisation's audit log with the token that made it.\n\n`POST /jobs` needs an `Idempotency-Key` header (1 to 128 visible ASCII characters, for example a\nUUID) so a retry after a timeout cannot patch twice. The same key with the same request, within 24\nhours, returns the first response unchanged with the header `Idempotency-Replayed: true` and does\nnothing; the same key with a different request is `409` with `code: idempotency_key_reused`. A\nrequest that fails is not remembered, so it can be retried with the same key. Keys belong to the\ntoken that sent them. `POST /jobs?dry_run=true` answers what would be created without creating\nanything and needs no key.\n\nThe organising writes (scope `manage`) need no `Idempotency-Key`: each one sets a state (this group,\nthis host in that group, this package held, this vulnerability acknowledged), so repeating it is\nharmless and answers the same. Where a repeat changes nothing, the answer says `changed: false`, and\nnothing is added to the audit log.\n\n**A host's agent can put it back.** An agent that was started with `-group NAME` puts its host in the\ngroup called NAME (creating that group if it is missing) every time it checks in. A move, rename or\ndelete of groups made here is therefore undone at the next check-in for such hosts, and `PATCH` and\n`DELETE` on a group say which hosts are affected. `PUT /hosts/{id}/group` tells you when it will be\nundone.\n\nRequest bodies are JSON, at most 64 KiB, and a field the API does not know is an error.\n",
+    "description": "The SysWard API lets you read your hosts, groups, packages, pending updates, vulnerabilities and\npatch jobs from scripts, pipelines and other tools. It is available on SysWard Cloud and on the SysWard appliance, on every plan.\n\nMost endpoints are a `GET`. Writes need a scope beyond `read`: `patch` for creating patch jobs\n(`POST /jobs`) and cancelling them (`DELETE /jobs/{id}`, `DELETE /schedules/{id}`), and `manage` for\norganising: creating, renaming and deleting groups, moving hosts between groups, holding packages and\nacknowledging vulnerabilities.\n\n## Authentication\n\nCreate a token under **Account > API tokens** and send it as a bearer token:\n\n```\nAuthorization: Bearer swt_...\n```\n\nA token belongs to one organisation and only ever sees that organisation's data. It is shown\nonce when you create it and cannot be recovered; SysWard stores only a hash of it. Revoke a\ntoken at any time from the same page. A token sent in the query string is rejected with `400`.\n\nA token carries scopes. `read` allows every `GET`; every token has it. `patch` additionally allows\ncreating and cancelling patch jobs and scheduled jobs. `manage` additionally allows the organising\nwrites above. The two are independent: a token with `read` and `manage` can organise but cannot create\npatch jobs, and a token with `read` and `patch` cannot organise. A valid token without the scope an\nendpoint needs gets `403` with `code: insufficient_scope`.\n\nA missing, malformed, unknown, expired or revoked token, and a token of an organisation that\ndoes not have API access yet, all get the same `401` response.\n\n## Conventions\n\n* Field names are `snake_case`. Timestamps are RFC 3339 in UTC.\n* IDs are the integers that appear in the web app's URLs.\n* Lists use cursor pagination: `limit` (default 100, at most 500; larger values are capped) and\n  `cursor`. The response is `{\"data\": [...], \"next_cursor\": \"...\" | null}`. Pass `next_cursor`\n  back as `cursor` until it is `null`. Every list is ordered by a stable key (an `id`, a package\n  name or a CVE id; each endpoint says which), so a list never skips or repeats a row while\n  hosts check in. A cursor works only on the list it came from.\n* An ID that belongs to another organisation and an ID that does not exist return the same `404`.\n* Names, versions and error output that hosts report are not under SysWard's control. They are\n  returned only as JSON string values with control characters removed. Treat them as untrusted\n  input in your own tools.\n* Filters that name another organisation's group or host match nothing and return an empty\n  list, exactly like a group or host that does not exist.\n* Additive changes (new fields, endpoints and optional parameters) are not breaking. Write your\n  client to ignore fields it does not know.\n\n## Errors\n\nEvery error is `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457))\nwith a stable `code`, a human-readable `detail` and the `request_id`. Quote the request ID when\nyou contact support. Send your own `X-Request-Id` (up to 64 letters, digits, `.`, `_` or `-`) to\nhave it echoed back.\n\n## Rate limits\n\n600 requests a minute per token for reads and 60 for writes (every request that is not a `GET`). Every authenticated response carries\n`RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` (seconds until the allowance is\nfull again). A response with status `429` also carries `Retry-After`. Each web server counts on\nits own, so treat the limit as \"at least\" this many. An export counts as one request.\n\n## Writes\n\nA write is made in one transaction: all of it happens or none of it does. Every write is recorded\nin the organisation's audit log with the token that made it.\n\n`POST /jobs` needs an `Idempotency-Key` header (1 to 128 visible ASCII characters, for example a\nUUID) so a retry after a timeout cannot patch twice. The same key with the same request, within 24\nhours, returns the first response unchanged with the header `Idempotency-Replayed: true` and does\nnothing; the same key with a different request is `409` with `code: idempotency_key_reused`. A\nrequest that fails is not remembered, so it can be retried with the same key. Keys belong to the\ntoken that sent them. `POST /jobs?dry_run=true` answers what would be created without creating\nanything and needs no key.\n\nThe organising writes (scope `manage`) need no `Idempotency-Key`: each one sets a state (this group,\nthis host in that group, this package held, this vulnerability acknowledged), so repeating it is\nharmless and answers the same. Where a repeat changes nothing, the answer says `changed: false`, and\nnothing is added to the audit log.\n\n**A host's agent can put it back.** An agent that was started with `-group NAME` puts its host in the\ngroup called NAME (creating that group if it is missing) every time it checks in. A move, rename or\ndelete of groups made here is therefore undone at the next check-in for such hosts, and `PATCH` and\n`DELETE` on a group say which hosts are affected. `PUT /hosts/{id}/group` tells you when it will be\nundone.\n\n## Tags and tag-based groups\n\nA tag is a short label a member puts on a host: 1 to 64 characters, lower-case letters, digits and\n`. _ : / = -`, starting with a letter or digit (upper case is folded to lower case). A host carries at\nmost 20. Tags are set by members, through the app or `PUT /hosts/{id}/tags`. The agent does not report\nthem, so a host cannot tag itself.\n\nA group can name one tag (`match_tag`). Its hosts are then exactly the hosts that carry the tag: giving\na host the tag puts it in the group and removing the tag takes it out. A tag belongs to at most one\ngroup, and a host carries the tag of at most one such group. A host is not moved into or out of a\ntag-based group with `PUT /hosts/{id}/group` (`409`, `code: group_from_tag`), and the `-group` setting of\nits agent does not move it either.\n\nRequest bodies are JSON, at most 64 KiB, and a field the API does not know is an error.\n",
     "contact": {
       "name": "SysWard support",
       "url": "https://sysward.com"
@@ -27,6 +27,10 @@
     {
       "name": "Groups",
       "description": "Groups you have organised hosts into."
+    },
+    {
+      "name": "Tags",
+      "description": "Labels members put on hosts, and the groups that follow them."
     },
     {
       "name": "Rollouts",
@@ -395,6 +399,15 @@
               "type": "string",
               "maxLength": 200
             }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "description": "Only hosts that carry this tag. Upper case is folded to lower case.",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
           }
         ],
         "responses": {
@@ -426,7 +439,11 @@
                       "cpu_count": 4,
                       "memory": 8143512,
                       "shares_identifier": false,
-                      "created_at": "2026-03-18T09:30:00Z"
+                      "created_at": "2026-03-18T09:30:00Z",
+                      "tags": [
+                        "env:prod",
+                        "web"
+                      ]
                     }
                   ],
                   "next_cursor": "Zzs..."
@@ -491,7 +508,11 @@
                   "cpu_count": 4,
                   "memory": 8143512,
                   "shares_identifier": false,
-                  "created_at": "2026-03-18T09:30:00Z"
+                  "created_at": "2026-03-18T09:30:00Z",
+                  "tags": [
+                    "env:prod",
+                    "web"
+                  ]
                 }
               }
             }
@@ -547,12 +568,14 @@
                       "id": 7,
                       "name": "Production",
                       "host_count": 18,
+                      "match_tag": "env:prod",
                       "created_at": "2026-03-18T09:30:00Z"
                     },
                     {
                       "id": 9,
                       "name": "Staging",
                       "host_count": 6,
+                      "match_tag": null,
                       "created_at": "2026-04-02T13:10:00Z"
                     }
                   ],
@@ -584,14 +607,14 @@
           "Groups"
         ],
         "summary": "Create a group",
-        "description": "Creates a group. Needs the `manage` scope. The name is trimmed and must be 1 to 100 characters\nwith no control or invisible formatting characters. Group names are unique within an organisation, ignoring case and\nsurrounding spaces: a name that is taken is `409` with `code: conflict` and the existing group's\nid in `group_id`, so a client that lost the first reply can find the group it made. An organisation\ncan have at most 2,000 groups through the API (`422`, `code: too_many_groups`).\n\nAn agent started with `-group NAME` creates the group called NAME by itself when it checks in.\n",
+        "description": "Creates a group. Needs the `manage` scope. The name is trimmed and must be 1 to 100 characters\nwith no control or invisible formatting characters. Group names are unique within an organisation, ignoring case and\nsurrounding spaces: a name that is taken is `409` with `code: conflict` and the existing group's\nid in `group_id`, so a client that lost the first reply can find the group it made. An organisation\ncan have at most 2,000 groups through the API (`422`, `code: too_many_groups`).\n\nAn agent started with `-group NAME` creates the group called NAME by itself when it checks in.\n\nWith `match_tag` the group is tag-based from the start, with the rules of `PUT /groups/{id}/tag`:\nthe hosts that carry the tag are moved into it in the same transaction, so `host_count` can be\nabove 0. If the tag cannot be used, no group is created.\n",
         "requestBody": {
           "required": true,
           "description": "JSON, at most 64 KiB. A field not listed here is rejected.",
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GroupNameRequest"
+                "$ref": "#/components/schemas/CreateGroupRequest"
               },
               "example": {
                 "name": "Production"
@@ -611,6 +634,7 @@
                   "id": 7,
                   "name": "Production",
                   "host_count": 0,
+                  "match_tag": null,
                   "created_at": "2026-12-06T09:30:00Z"
                 }
               }
@@ -673,6 +697,7 @@
                   "id": 7,
                   "name": "Production",
                   "host_count": 18,
+                  "match_tag": "env:prod",
                   "created_at": "2026-03-18T09:30:00Z"
                 }
               }
@@ -736,6 +761,7 @@
                   "id": 7,
                   "name": "Production EU",
                   "host_count": 18,
+                  "match_tag": null,
                   "created_at": "2026-03-18T09:30:00Z",
                   "hosts_named_by_agent": 0
                 }
@@ -1622,7 +1648,7 @@
           "Hosts"
         ],
         "summary": "Move a host to a group",
-        "description": "Puts the host in the group `group_id`, or in no group when it is `null`. Needs the `manage` scope.\nSetting the group a host is already in is a success with `changed: false`; nothing is written.\nA host or group that does not exist or belongs to another organisation is `404`, the same answer for\neach and for every combination, so the answer never says which of the two was wrong.\n\nMoving a host does not make it check in: the host's last report time stays as it was.\n\n**A host's agent can undo this.** An agent started with `-group NAME` puts its host back in the group\ncalled NAME, creating it if it is missing, every time it checks in. `agent_group` is the name the\nagent last reported (`null` if it reported none, or has not checked in since SysWard began recording\nit). The agent's name wins at every check-in, not only when it changes. `reverts_at_next_check_in` is `true`\nwhen `agent_group` is set, the host does not share its identity with another machine (such a host's\ncheck-ins change nothing), and the group that name resolves to is not the one you moved the host to\n(the lowest-id group whose name is exactly that; if there is none, one is created) or you moved it to no\ngroup: the move is undone the next time the host checks in unless you change the agent's `-group`\nsetting on the host.\n\nWhen the group you move the host into has a patch policy that is switched on, the token needs the `patch`\nscope as well, because the host will then be patched by that policy.\n",
+        "description": "Puts the host in the group `group_id`, or in no group when it is `null`. Needs the `manage` scope.\nSetting the group a host is already in is a success with `changed: false`; nothing is written.\nA host or group that does not exist or belongs to another organisation is `404`, the same answer for\neach and for every combination, so the answer never says which of the two was wrong.\n\nMoving a host does not make it check in: the host's last report time stays as it was.\n\n**Tag-based groups.** The hosts of a group with a `match_tag` are the hosts that carry the tag. Moving a\nhost into such a group, or moving a host that carries a group's tag out of that group, is `409` with\n`code: group_from_tag`. Change the host's tags with `PUT /hosts/{id}/tags` instead.\n\n**Acting on what you read.** A client that read a host's group and then moves the host can send what it\nread as `only_if_group_id`. The move is then made only if the host is still in that group; otherwise it\nis `409` with `code: group_changed` and nothing is written. The Terraform provider uses this when it\nremoves a membership, so it never undoes a move somebody else made in between.\n\n**A host's agent can undo this.** An agent started with `-group NAME` puts its host back in the group\ncalled NAME, creating it if it is missing, every time it checks in. `agent_group` is the name the\nagent last reported (`null` if it reported none, or has not checked in since SysWard began recording\nit). The agent's name wins at every check-in, not only when it changes. `reverts_at_next_check_in` is `true`\nwhen `agent_group` is set, the host does not share its identity with another machine (such a host's\ncheck-ins change nothing), and the group that name resolves to is not the one you moved the host to\n(the lowest-id group whose name is exactly that; if there is none, one is created) or you moved it to no\ngroup: the move is undone the next time the host checks in unless you change the agent's `-group`\nsetting on the host.\n\nWhen the group you move the host into has a patch policy that is switched on, the token needs the `patch`\nscope as well, because the host will then be patched by that policy.\n",
         "parameters": [
           {
             "$ref": "#/components/parameters/HostID"
@@ -1684,6 +1710,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "413": {
             "$ref": "#/components/responses/PayloadTooLarge"
           },
@@ -1695,6 +1724,244 @@
           },
           "503": {
             "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/groups/{id}/tag": {
+      "put": {
+        "operationId": "setGroupTag",
+        "tags": [
+          "Groups",
+          "Tags"
+        ],
+        "summary": "Set a group's tag",
+        "description": "Makes the group tag-based (`tag` set) or an ordinary group again (`tag: null`). Needs the `manage` scope.\n\nWith a tag, the group's hosts are from then on exactly the hosts that carry it. In one transaction the\nhosts already in the group are given the tag (`hosts_tagged`), so none drops out, and every other host\nthat carries the tag is moved into the group (`hosts_moved`), which takes those hosts out of the group\nthey were in. Jobs for a group apply to its hosts: list the hosts that will move with\n`GET /hosts?tag=` first.\n\nWhen the group has a patch policy switched on and the tag moves hosts into it, the token needs the\n`patch` scope as well (`403`, `code: insufficient_scope`). Nothing is written.\n\nIt is refused, and nothing changes, when another group has the tag (`409`, `code: tag_in_use`, that\ngroup's id in `group_id`), when a host that carries the tag is in another tag-based group (`409`,\n`code: tag_conflict`, that group's id in `group_id` and the number of such hosts in `host_count`), or when\na host in the group already carries 20 tags (`422`, `code: too_many_tags`, their number in `host_count`).\n\nWith `tag: null` nobody moves and the hosts keep the tag as a plain tag. Setting the tag the group\nalready has is a success with `changed: false`; nothing is written.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/GroupID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON, at most 64 KiB. `tag` is required; a field not listed here is rejected.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupTagRequest"
+              },
+              "examples": {
+                "set": {
+                  "summary": "The group's hosts are the hosts tagged env:prod",
+                  "value": {
+                    "tag": "env:prod"
+                  }
+                },
+                "clear": {
+                  "summary": "Make it an ordinary group again",
+                  "value": {
+                    "tag": null
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The group now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupTagResult"
+                },
+                "example": {
+                  "id": 7,
+                  "name": "Production",
+                  "host_count": 21,
+                  "match_tag": "env:prod",
+                  "created_at": "2026-03-18T09:30:00Z",
+                  "changed": true,
+                  "hosts_tagged": 18,
+                  "hosts_moved": 3
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/hosts/{id}/tags": {
+      "put": {
+        "operationId": "setHostTags",
+        "tags": [
+          "Hosts",
+          "Tags"
+        ],
+        "summary": "Set a host's tags",
+        "description": "Makes the host's tags exactly `tags`: a tag that is not in the list is removed, and an empty list\nremoves them all. Needs the `manage` scope. Each tag is trimmed and folded to lower case, repeats are\ndropped, and the answer lists them in order. A host carries at most 20 (`422`, `code: too_many_tags`).\nSending the tags the host already has is a success with `changed: false`; nothing is written.\n\nA tag that belongs to a tag-based group puts the host in that group, and removing it leaves the host in\nno group. `group` is where the host is afterwards. A host carries the tag of at most one tag-based group\n(`409`, `code: tag_conflict`, with the id of the first such group in `group_id`).\n\nWhen the write puts the host into a group that has a patch policy switched on, the token needs the `patch`\nscope as well, as a move into that group does (`403`, `code: insufficient_scope`). Nothing is written.\n\nSetting tags does not make the host check in and queues no job. A host that does not exist or belongs\nto another organisation is `404`.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HostID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON, at most 64 KiB. `tags` is required; a field not listed here is rejected.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostTagsRequest"
+              },
+              "example": {
+                "tags": [
+                  "env:prod",
+                  "web"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The host's tags now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostTags"
+                },
+                "example": {
+                  "host_id": 1412,
+                  "tags": [
+                    "env:prod",
+                    "web"
+                  ],
+                  "changed": true,
+                  "group": {
+                    "id": 7,
+                    "name": "Production"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/tags": {
+      "get": {
+        "operationId": "listTags",
+        "tags": [
+          "Tags"
+        ],
+        "summary": "List tags",
+        "description": "The tags in use in the organisation, in order, with how many hosts carry each and the tag-based group\na tag belongs to. A group's tag is listed even when no host carries it yet. At most 1,000 tags are\nreturned; `truncated` says when there are more.\n",
+        "responses": {
+          "200": {
+            "description": "The tags.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "tag": "env:prod",
+                      "host_count": 21,
+                      "group": {
+                        "id": 7,
+                        "name": "Production"
+                      }
+                    },
+                    {
+                      "tag": "web",
+                      "host_count": 9,
+                      "group": null
+                    }
+                  ],
+                  "truncated": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -3977,7 +4244,7 @@
         }
       },
       "Conflict": {
-        "description": "The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the\n`Idempotency-Key` was used with a different request), `job_already_finished`,\n`job_not_cancellable` (a queued hold or release job, or a restart), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id\nis `group_id`) or a rollout that is not stopped, `group_not_empty` (the number of hosts is `host_count`), or\n`group_in_rollout` (the rollout's id is `rollout_id`).\n",
+        "description": "The request conflicts with the current state. `code` says how: `idempotency_key_reused` (the\n`Idempotency-Key` was used with a different request), `job_already_finished`,\n`job_not_cancellable` (a queued hold or release job, or a restart), `schedule_already_finished`, `conflict` for a group name another group has (the other group's id\nis `group_id`) or a rollout that is not stopped, `group_not_empty` (the number of hosts is `host_count`),\n`group_in_rollout` (the rollout's id is `rollout_id`), or `group_changed` (a move with\n`only_if_group_id` for a host that is not in that group). For tags: `group_from_tag` (a move by\nhand into or out of a tag-based group), `tag_in_use` (another group has the tag, its id is `group_id`) and\n`tag_conflict` (a host would carry the tags of two tag-based groups).\n",
         "headers": {
           "X-Request-Id": {
             "$ref": "#/components/headers/XRequestId"
@@ -4046,7 +4313,7 @@
         }
       },
       "Unprocessable": {
-        "description": "The request is valid but the API will not carry it out as asked: `too_many_jobs` (more than 5,000 jobs\nin one request), `too_many_hosts` (a group of more than 500 hosts) or `too_many_schedules` (the organization would\npass 10,000 pending schedules) or `too_many_groups` (the organization has 2,000 groups). Nothing was created. Also `package_not_installed` (a hold of\na name the host does not have installed), `unsupported_host` (a host whose operating system has no package holds)\nand `invalid_acknowledgement` (see `PUT /vulnerabilities/{cve}/acknowledgement`).\n",
+        "description": "The request is valid but the API will not carry it out as asked: `too_many_jobs` (more than 5,000 jobs\nin one request), `too_many_hosts` (a group of more than 500 hosts) or `too_many_schedules` (the organization would\npass 10,000 pending schedules) or `too_many_groups` (the organization has 2,000 groups). Nothing was created. Also `package_not_installed` (a hold of\na name the host does not have installed), `unsupported_host` (a host whose operating system has no package holds)\nand `invalid_acknowledgement` (see `PUT /vulnerabilities/{cve}/acknowledgement`). Also `too_many_tags` (a host would\ncarry more than 20 tags).\n",
         "headers": {
           "X-Request-Id": {
             "$ref": "#/components/headers/XRequestId"
@@ -4187,16 +4454,16 @@
           },
           "code": {
             "type": "string",
-            "description": "A stable, machine-readable code. One of `unauthorized`, `insufficient_scope`, `role_not_allowed`,\n`token_in_query`, `validation_failed`, `invalid_parameter`, `not_found`,\n`method_not_allowed`, `conflict`, `rate_limited`, `export_in_progress`, `internal_error`,\nand for writes `idempotency_key_required`, `invalid_idempotency_key`, `idempotency_key_reused`,\n`unsupported_media_type`, `payload_too_large`, `too_many_jobs`, `too_many_hosts`,\n`job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `too_many_schedules`, `create_in_progress`,\n`idempotency_storage_full`, `temporarily_unavailable`, and for organising `group_not_empty`,\n`group_in_rollout`, `too_many_groups`, `package_not_installed`, `unsupported_host`, and for scanner imports\n`import_in_progress`, `not_a_text_file`, `malformed_csv`, `columns_not_recognised`,\n`source_mismatch`, `too_many_rows`, `too_many_findings`, `no_findings`.\n",
+            "description": "A stable, machine-readable code. One of `unauthorized`, `insufficient_scope`, `role_not_allowed`,\n`token_in_query`, `validation_failed`, `invalid_parameter`, `not_found`,\n`method_not_allowed`, `conflict`, `rate_limited`, `export_in_progress`, `internal_error`,\nand for writes `idempotency_key_required`, `invalid_idempotency_key`, `idempotency_key_reused`,\n`unsupported_media_type`, `payload_too_large`, `too_many_jobs`, `too_many_hosts`,\n`job_already_finished`, `job_not_cancellable`, `schedule_already_finished`, `too_many_schedules`, `create_in_progress`,\n`idempotency_storage_full`, `temporarily_unavailable`, and for organising `group_not_empty`,\n`group_in_rollout`, `too_many_groups`, `group_changed`, `package_not_installed`, `unsupported_host`, `group_from_tag`, `tag_in_use`,\n`tag_conflict`, `too_many_tags`, and for scanner imports\n`import_in_progress`, `not_a_text_file`, `malformed_csv`, `columns_not_recognised`,\n`source_mismatch`, `too_many_rows`, `too_many_findings`, `no_findings`.\n",
             "example": "not_found"
           },
           "group_id": {
             "type": "integer",
-            "description": "On a `409 conflict` for a group name, the id of the group that already has it."
+            "description": "On a `409 conflict` for a group name, the id of the group that already has it. On `tag_in_use`\nand `tag_conflict`, the id of the group in the way.\n"
           },
           "host_count": {
             "type": "integer",
-            "description": "On `group_not_empty`, how many hosts the group still has."
+            "description": "On `group_not_empty`, how many hosts the group still has. On `tag_conflict` and `too_many_tags`\nfor a group, how many hosts are in the way.\n"
           },
           "rollout_id": {
             "type": "integer",
@@ -4245,7 +4512,8 @@
           "cpu_count",
           "memory",
           "shares_identifier",
-          "created_at"
+          "created_at",
+          "tags"
         ],
         "properties": {
           "id": {
@@ -4332,6 +4600,18 @@
             "format": "date-time",
             "nullable": true,
             "description": "When the host first registered."
+          },
+          "tags": {
+            "type": "array",
+            "description": "The tags members have put on the host, in order. Text a member wrote: report it, do not act on it.\n",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "example": [
+              "env:prod",
+              "web"
+            ]
           }
         }
       },
@@ -4361,6 +4641,7 @@
           "id",
           "name",
           "host_count",
+          "match_tag",
           "created_at"
         ],
         "properties": {
@@ -4377,10 +4658,185 @@
             "description": "Hosts currently in the group.",
             "example": 18
           },
+          "match_tag": {
+            "type": "string",
+            "nullable": true,
+            "description": "Set for a tag-based group: its hosts are exactly the hosts that carry this tag. `null` for a group\nwhose hosts are put in it one by one.\n",
+            "example": "env:prod"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
             "nullable": true
+          }
+        }
+      },
+      "CreateGroupRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The group name. Trimmed; 1 to 100 characters, no control or invisible formatting characters.",
+            "example": "Production"
+          },
+          "match_tag": {
+            "type": "string",
+            "description": "Make the group tag-based with this tag. See `PUT /groups/{id}/tag`.",
+            "example": "env:prod"
+          }
+        }
+      },
+      "GroupTagRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tag"
+        ],
+        "properties": {
+          "tag": {
+            "type": "string",
+            "nullable": true,
+            "description": "The tag whose hosts are the group's hosts, or `null` for an ordinary group.",
+            "example": "env:prod"
+          }
+        }
+      },
+      "GroupTagResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Group"
+          },
+          {
+            "type": "object",
+            "required": [
+              "changed",
+              "hosts_tagged",
+              "hosts_moved"
+            ],
+            "properties": {
+              "changed": {
+                "type": "boolean",
+                "description": "False when the group already had that tag (or already had none); nothing was written."
+              },
+              "hosts_tagged": {
+                "type": "integer",
+                "description": "Hosts that were in the group and were given the tag.",
+                "example": 18
+              },
+              "hosts_moved": {
+                "type": "integer",
+                "description": "Hosts that carried the tag and were moved into the group.",
+                "example": 3
+              }
+            }
+          }
+        ]
+      },
+      "HostTagsRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tags"
+        ],
+        "properties": {
+          "tags": {
+            "type": "array",
+            "maxItems": 80,
+            "description": "Every tag the host is to carry, 0 to 20 after repeats are dropped.",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "env:prod",
+              "web"
+            ]
+          }
+        }
+      },
+      "HostTags": {
+        "type": "object",
+        "required": [
+          "host_id",
+          "tags",
+          "changed",
+          "group"
+        ],
+        "properties": {
+          "host_id": {
+            "type": "integer",
+            "example": 1412
+          },
+          "tags": {
+            "type": "array",
+            "description": "The host's tags now, in order.",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "False when the host already had exactly these tags; nothing was written."
+          },
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GroupRef"
+              }
+            ],
+            "nullable": true,
+            "description": "The host's group now, or `null` for none."
+          }
+        }
+      },
+      "Tag": {
+        "type": "object",
+        "required": [
+          "tag",
+          "host_count",
+          "group"
+        ],
+        "properties": {
+          "tag": {
+            "type": "string",
+            "example": "env:prod"
+          },
+          "host_count": {
+            "type": "integer",
+            "description": "Hosts that carry the tag.",
+            "example": 21
+          },
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GroupRef"
+              }
+            ],
+            "nullable": true,
+            "description": "The tag-based group the tag belongs to, or `null` for a plain tag."
+          }
+        }
+      },
+      "TagList": {
+        "type": "object",
+        "required": [
+          "data",
+          "truncated"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tag"
+            }
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "True when the organisation has more than 1,000 tags and the list stops there."
           }
         }
       },
@@ -5248,6 +5704,11 @@
             "nullable": true,
             "minimum": 1,
             "description": "The group to put the host in, or `null` for no group."
+          },
+          "only_if_group_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Optional. Make the move only if the host is in this group at the moment of the write. If it is\nanywhere else, nothing is changed and the answer is `409` with `code: group_changed`. Leave it out\nto move the host wherever it is.\n"
           }
         }
       },

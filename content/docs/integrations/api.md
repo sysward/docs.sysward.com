@@ -60,7 +60,7 @@ Every token can read. The two boxes under **Scopes** add more:
 | --- | --- | --- |
 | **Read** (always included) | `read` | Every `GET` request: hosts, groups, packages, updates, vulnerabilities, jobs, the compliance report, and exports. |
 | **Can create and cancel patch jobs** | `patch` | Queue package upgrades on your hosts, schedule them for later, and cancel jobs and scheduled jobs. |
-| **Can organise hosts and record decisions** | `manage` | Create, rename, and delete groups, move hosts between groups, hold and release packages, acknowledge vulnerabilities for your whole organization, and upload and delete scanner imports. |
+| **Can organise hosts and record decisions** | `manage` | Create, rename, and delete groups, move hosts between groups, set a host's tags and the tag a group follows, hold and release packages, acknowledge vulnerabilities for your whole organization, and upload and delete scanner imports. |
 
 `patch` and `manage` are independent. A token with `read` and `manage` can organize
 hosts but cannot create patch jobs, and a token with `read` and `patch` cannot
@@ -144,9 +144,9 @@ same `404`.
 
 | Scope | Operations |
 | --- | --- |
-| `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/scanner-imports`, `/scanner-imports/{id}`, `/export/hosts`, `/export/vulnerabilities`, `/alerts/destinations`, `/alerts/deliveries`. |
+| `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/tags`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/scanner-imports`, `/scanner-imports/{id}`, `/export/hosts`, `/export/vulnerabilities`, `/alerts/destinations`, `/alerts/deliveries`. |
 | `patch` | `POST /jobs`, `DELETE /jobs/{id}`, `DELETE /schedules/{id}`. |
-| `manage` | `POST /groups`, `PATCH /groups/{id}`, `DELETE /groups/{id}`, `PUT /hosts/{id}/group`, `POST /hosts/{id}/holds`, `POST /hosts/{id}/holds/release`, `PUT /vulnerabilities/{cve}/acknowledgement`, `DELETE /vulnerabilities/{cve}/acknowledgement`, `POST /scanner-imports`, `DELETE /scanner-imports/{id}`. |
+| `manage` | `POST /groups`, `PATCH /groups/{id}`, `DELETE /groups/{id}`, `PUT /hosts/{id}/group`, `PUT /hosts/{id}/tags`, `PUT /groups/{id}/tag`, `POST /hosts/{id}/holds`, `POST /hosts/{id}/holds/release`, `PUT /vulnerabilities/{cve}/acknowledgement`, `DELETE /vulnerabilities/{cve}/acknowledgement`, `POST /scanner-imports`, `DELETE /scanner-imports/{id}`. |
 | `patch` and `manage` | `PUT /groups/{id}/policy`, `DELETE /groups/{id}/policy`. See [Patch policies](#patch-policies). |
 
 `GET /openapi.json` is the one operation that needs no token. Every write is made in
@@ -223,6 +223,10 @@ group that has the name), and `group_not_empty` carries `host_count`.
 | 405 | `method_not_allowed` | The method is not allowed on that path. |
 | 409 | `conflict` | A group name is taken by another group (`group_id` names it). |
 | 409 | `group_not_empty` | A group that still has hosts cannot be deleted (`host_count`). |
+| 409 | `group_from_tag` | The host's group is set by a tag, so it cannot be moved by hand. Change its tags. |
+| 409 | `group_changed` | The host is not in the group named by `only_if_group_id`. Nothing was changed. |
+| 409 | `tag_in_use` | Another group already follows the tag (`group_id` names it). |
+| 409 | `tag_conflict` | The host would carry the tags of two tag-based groups. |
 | 409 | `idempotency_key_reused` | The `Idempotency-Key` was already used with a different request. |
 | 409 | `job_already_finished` | The job has finished and cannot be cancelled. |
 | 409 | `job_not_cancellable` | A queued hold or release job cannot be cancelled. |
@@ -233,6 +237,7 @@ group that has the name), and `group_not_empty` carries `host_count`.
 | 422 | `too_many_hosts` | A group of more than 500 hosts was named as a target. |
 | 422 | `too_many_schedules` | The organization would pass 10,000 pending scheduled jobs. |
 | 422 | `too_many_groups` | The organization would pass 2,000 groups. |
+| 422 | `too_many_tags` | A host carries at most 20 tags. |
 | 422 | `package_not_installed` | A hold names a package the host does not have installed. |
 | 422 | `unsupported_host` | The host's operating system has no package holds. |
 | 422 | `invalid_acknowledgement` | The acknowledgement is not valid. See [Acknowledge a vulnerability](#acknowledge-a-vulnerability). |
@@ -555,6 +560,43 @@ the package is not a plain package name, and SysWard never creates a job for one
 Follow a job with `GET /jobs/{id}`, whose `status` is `pending`, `completed`,
 `failed`, or `cancelled`. Cancel one that has not started with `DELETE /jobs/{id}`.
 
+### Tag a host
+
+This needs a token with the `manage` scope. The request replaces the host's whole tag
+list: a tag you leave out is removed, and an empty list removes them all. See
+[Tags and tag-based groups](/docs/using-sysward/tags/) for what a tag may contain.
+
+```bash
+curl -sS -X PUT "https://sysward.com/api/v2/hosts/1412/tags" \
+  -H "Authorization: Bearer $SYSWARD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"tags": ["env:prod", "role:web"]}'
+```
+
+```json
+{
+  "host_id": 1412,
+  "tags": ["env:prod", "role:web"],
+  "changed": true,
+  "group": { "id": 7, "name": "Production" }
+}
+```
+
+`group` is where the host is afterwards. If `env:prod` is the tag a group follows,
+the host is now in that group. List hosts by tag with `GET /hosts?tag=env:prod`, and
+the tags in use, with the number of hosts and the group each belongs to, with
+`GET /tags`.
+
+Make a group follow a tag with `PUT /groups/{id}/tag` and `{"tag": "env:prod"}`, or
+create it that way with `"match_tag"` in `POST /groups`. `{"tag": null}` goes back
+to choosing members by hand.
+
+A tag write that puts hosts into a group whose
+[patch policy](/docs/using-sysward/patch-policies/) is switched on needs the `patch`
+scope as well as `manage`, because those hosts are then patched in the group's
+window. Without it the answer is `403` with `code: insufficient_scope` and nothing
+changes.
+
 ### Move a host to a group
 
 This needs a token with the `manage` scope. Use `{"group_id": null}` to take the host
@@ -581,6 +623,17 @@ curl -sS -X PUT "https://sysward.com/api/v2/hosts/1412/group" \
 An agent started with `-group NAME` puts its host back in the group called `NAME`
 every time it checks in. When that would undo your move, `reverts_at_next_check_in` is
 `true` and `agent_group` shows the name the agent reported.
+
+To act on what you read earlier, add `only_if_group_id`. The move is then made only if
+the host is in that group at the moment of the write. If somebody has moved it in the
+meantime, nothing is changed and the answer is `409` with `code: group_changed`.
+
+```bash
+curl -sS -X PUT "https://sysward.com/api/v2/hosts/1412/group" \
+  -H "Authorization: Bearer $SYSWARD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"group_id": null, "only_if_group_id": 7}'
+```
 
 ### Acknowledge a vulnerability
 

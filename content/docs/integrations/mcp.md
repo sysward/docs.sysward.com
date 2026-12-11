@@ -123,9 +123,10 @@ These are available to every connection.
 | Tool | What it does |
 | --- | --- |
 | `fleet_summary` | Host counts (total, reporting, not reporting, needing a reboot), pending updates and how many are security updates, and open vulnerabilities by severity with the number of known-exploited CVEs. The same counts as the dashboard. |
-| `list_hosts` | Lists hosts with their operating system, group, pending update counts, reboot flag, and last report time. Filters: `group_id`, `os_name`, `os_version`, `status`, `reboot_required`, `has_security_updates`, and `q` (part of the hostname). |
+| `list_hosts` | Lists hosts with their operating system, group, pending update counts, reboot flag, and last report time. Filters: `group_id`, `os_name`, `os_version`, `status`, `reboot_required`, `has_security_updates`, `tag`, and `q` (part of the hostname). Each host lists its tags. |
 | `get_host` | One host by ID. |
-| `list_groups` | Lists your groups with the number of hosts in each. |
+| `list_groups` | Lists your groups with the number of hosts in each, and the tag a group follows if it has one. |
+| `list_tags` | The tags in use, with the number of hosts that carry each and the group that follows it, if any. |
 | `find_package` | Every host that has an exact package name installed, with version, architecture, and whether it is held. |
 | `list_pending_updates` | Package updates waiting to be installed: across the fleet (one row per package, with the number of hosts), or for one host with `host_id`. Filters include `security`, `group_id`, and `q`. |
 | `list_vulnerabilities` | Open CVEs across the fleet, or on one host with `host_id`, with severity, CVSS score, risk score, known-exploited status, whether a fix exists, and how many hosts are affected. Filters: `severity`, `known_exploited`, `fix_available`, `acknowledged`, `group_id`. |
@@ -159,7 +160,9 @@ decisions, or to a token with the `manage` scope.
 | `create_group` | Creates a group. |
 | `rename_group` | Renames a group. |
 | `delete_group` | Deletes a group that has no hosts. |
-| `move_host` | Puts a host in a group, or in no group. |
+| `move_host` | Puts a host in a group, or in no group. Not for a group that follows a tag. |
+| `set_host_tags` | Sets a host's whole tag list. A tag that a group follows puts the host in that group. |
+| `set_group_tag` | Makes a group follow a tag, or stops it. |
 | `hold_package` | Holds a package on a host so no upgrade of it is planned. Queues one job for the host's agent. |
 | `release_package_hold` | Releases a hold. Queues one job for the host's agent. |
 | `acknowledge_vulnerabilities` | Records one decision (`acknowledged`, `accepted_risk` with a note, or `snoozed` until a date) for 1 to 50 CVEs, for your whole organization. |
