@@ -2347,7 +2347,7 @@ them for later. Needs the `patch` scope and an `Idempotency-Key` header (see **W
 
 | `type` | Upgrades |
 |---|---|
-| `upgrade_all` | Every pending update on each host, except held packages and ones already queued. |
+| `upgrade_all` | Every pending update on each host, except held packages and ones already queued. On a Mac: every pending Homebrew update. |
 | `upgrade_packages` | The packages in `packages` (1 to 100 names), where each is a pending update. |
 | `fix_vulnerability` | What fixes `cve` on each host, resolved by the same logic as the web app's "fix this CVE" action. |
 
@@ -2379,7 +2379,7 @@ got a complete answer.
 | `already_scheduled` | With `run_at`: this package already has a pending schedule on the host, whatever its time. Cancel it first to change it. |
 | `not_pending` | A package you named has no pending update on the host. |
 | `invalid_name` | The name the host reported for the package is not a plain package name (it has characters a package manager would read as something else). No job is ever made for such a name. |
-| `unsupported_host` | The host cannot take package upgrades through this API (macOS hosts are updated from the web app). |
+| `unsupported_host` | The host, or this package on it, cannot be upgraded through this API. A Mac takes Homebrew upgrades only, without `run_at`, and only from a token made by an owner of the organization. Apple's own updates are requested in the web app. |
 | `shared_identity` | Several machines report as this host, so a job for it would run on all of them. Fix the duplicate host identifier first. |
 | `no_fix` | For `fix_vulnerability`: nothing the host can upgrade fixes the CVE (the host is not affected, or no update is pending for the package). |
 
