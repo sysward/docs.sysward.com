@@ -409,13 +409,13 @@ This uses only the standard library.
 package main
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
-	"math"
-	"strconv"
-	"strings"
-	"time"
+    "crypto/hmac"
+    "crypto/sha256"
+    "encoding/hex"
+    "math"
+    "strconv"
+    "strings"
+    "time"
 )
 
 const tolerance = 5 * time.Minute // reject anything older (or newer) than this
@@ -424,37 +424,37 @@ const tolerance = 5 * time.Minute // reject anything older (or newer) than this
 // valid signature of rawBody under secret. The secret is the string exactly as
 // shown, including the whsec_ prefix. rawBody is the body before JSON parsing.
 func verifySignature(secret, header string, rawBody []byte, now time.Time) bool {
-	var timestamp string
-	var signatures []string
-	for _, part := range strings.Split(header, ",") {
-		key, value, _ := strings.Cut(strings.TrimSpace(part), "=")
-		switch key {
-		case "t":
-			timestamp = value
-		case "v1":
-			signatures = append(signatures, value)
-		}
-	}
-	sentAt, err := strconv.ParseInt(timestamp, 10, 64)
-	if err != nil || len(signatures) == 0 {
-		return false
-	}
-	if math.Abs(float64(now.Unix()-sentAt)) > tolerance.Seconds() {
-		return false
-	}
+    var timestamp string
+    var signatures []string
+    for _, part := range strings.Split(header, ",") {
+        key, value, _ := strings.Cut(strings.TrimSpace(part), "=")
+        switch key {
+        case "t":
+            timestamp = value
+        case "v1":
+            signatures = append(signatures, value)
+        }
+    }
+    sentAt, err := strconv.ParseInt(timestamp, 10, 64)
+    if err != nil || len(signatures) == 0 {
+        return false
+    }
+    if math.Abs(float64(now.Unix()-sentAt)) > tolerance.Seconds() {
+        return false
+    }
 
-	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte(timestamp + "."))
-	mac.Write(rawBody)
-	expected := mac.Sum(nil)
+    mac := hmac.New(sha256.New, []byte(secret))
+    mac.Write([]byte(timestamp + "."))
+    mac.Write(rawBody)
+    expected := mac.Sum(nil)
 
-	for _, s := range signatures {
-		given, err := hex.DecodeString(s)
-		if err == nil && hmac.Equal(given, expected) {
-			return true
-		}
-	}
-	return false
+    for _, s := range signatures {
+        given, err := hex.DecodeString(s)
+        if err == nil && hmac.Equal(given, expected) {
+            return true
+        }
+    }
+    return false
 }
 ```
 
@@ -463,17 +463,17 @@ bytes in. Call it with `time.Now()`:
 
 ```go
 func handler(w http.ResponseWriter, r *http.Request) {
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
-	if err != nil {
-		http.Error(w, "bad request", http.StatusBadRequest)
-		return
-	}
-	if !verifySignature(secret, r.Header.Get("X-SysWard-Signature"), body, time.Now()) {
-		http.Error(w, "invalid signature", http.StatusBadRequest)
-		return
-	}
-	// decode body and act on the event
-	w.WriteHeader(http.StatusNoContent)
+    body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+    if err != nil {
+        http.Error(w, "bad request", http.StatusBadRequest)
+        return
+    }
+    if !verifySignature(secret, r.Header.Get("X-SysWard-Signature"), body, time.Now()) {
+        http.Error(w, "invalid signature", http.StatusBadRequest)
+        return
+    }
+    // decode body and act on the event
+    w.WriteHeader(http.StatusNoContent)
 }
 ```
 
