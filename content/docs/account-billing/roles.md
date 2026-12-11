@@ -31,6 +31,8 @@ in the organization.
 | Hold and release packages | Yes | Yes | No |
 | Change a group's [patch policy](/docs/using-sysward/patch-policies/) | Yes | Yes | No |
 | See and preview a group's patch policy | Yes | Yes | Yes |
+| Create, change, delete, and resume [rollouts](/docs/using-sysward/rollouts/) | Yes | Yes | No |
+| See rollouts | Yes | Yes | Yes |
 | Acknowledge vulnerabilities | Yes | Yes | No |
 | Upload and delete [scanner imports](/docs/using-sysward/scanner-imports/) | Yes | Yes | No |
 | Run managed macOS updates and Homebrew upgrades | Yes | No | No |
