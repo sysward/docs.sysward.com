@@ -60,7 +60,7 @@ Every token can read. The two boxes under **Scopes** add more:
 | --- | --- | --- |
 | **Read** (always included) | `read` | Every `GET` request: hosts, groups, packages, updates, vulnerabilities, jobs, the compliance report, and exports. |
 | **Can create and cancel patch jobs** | `patch` | Queue package upgrades on your hosts, schedule them for later, and cancel jobs and scheduled jobs. |
-| **Can organise hosts and record decisions** | `manage` | Create, rename, and delete groups, move hosts between groups, hold and release packages, and acknowledge vulnerabilities for your whole organization. |
+| **Can organise hosts and record decisions** | `manage` | Create, rename, and delete groups, move hosts between groups, set a host's tags and the tag a group follows, hold and release packages, acknowledge vulnerabilities for your whole organization, and upload and delete scanner imports. |
 
 `patch` and `manage` are independent. A token with `read` and `manage` can organize
 hosts but cannot create patch jobs, and a token with `read` and `patch` cannot
@@ -95,6 +95,12 @@ so nothing that uses it needs to be updated.
 
 The member who created a token can add and remove access. The organization owner can
 remove access from any member's token, but cannot add to it. Every token keeps `read`.
+
+### See what a token did
+
+Click **Activity** next to a token on **Account > API tokens** to see every change
+made with it, with the time, the address, and the request ID. See
+[API activity](/docs/integrations/api-activity/).
 
 ## Authenticate
 
@@ -138,10 +144,10 @@ same `404`.
 
 | Scope | Operations |
 | --- | --- |
-| `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/export/hosts`, `/export/vulnerabilities`. |
+| `read` | Every `GET`: `/summary`, `/compliance`, `/hosts`, `/hosts/{id}`, `/hosts/{id}/packages`, `/hosts/{id}/updates`, `/hosts/{id}/vulnerabilities`, `/hosts/{id}/jobs`, `/groups`, `/groups/{id}`, `/tags`, `/updates`, `/vulnerabilities`, `/vulnerabilities/{cve}`, `/packages`, `/jobs`, `/jobs/{id}`, `/schedules`, `/rollouts`, `/rollouts/{id}`, `/sub-organizations`, `/scanner-imports`, `/scanner-imports/{id}`, `/export/hosts`, `/export/vulnerabilities`, `/alerts/destinations`, `/alerts/deliveries`. |
 | `patch` | `POST /jobs`, `DELETE /jobs/{id}`, `DELETE /schedules/{id}`. |
-| `manage` | `POST /groups`, `PATCH /groups/{id}`, `DELETE /groups/{id}`, `PUT /hosts/{id}/group`, `POST /hosts/{id}/holds`, `POST /hosts/{id}/holds/release`, `PUT /vulnerabilities/{cve}/acknowledgement`, `DELETE /vulnerabilities/{cve}/acknowledgement`. |
-| `patch` and `manage` | `PUT /groups/{id}/policy`, `DELETE /groups/{id}/policy`. See [Patch policies](#patch-policies). |
+| `manage` | `POST /groups`, `PATCH /groups/{id}`, `DELETE /groups/{id}`, `PUT /hosts/{id}/group`, `PUT /hosts/{id}/tags`, `PUT /groups/{id}/tag`, `POST /hosts/{id}/holds`, `POST /hosts/{id}/holds/release`, `PUT /vulnerabilities/{cve}/acknowledgement`, `DELETE /vulnerabilities/{cve}/acknowledgement`, `POST /scanner-imports`, `DELETE /scanner-imports/{id}`. |
+| `patch` and `manage` | `PUT /groups/{id}/policy`, `DELETE /groups/{id}/policy`. See [Patch policies](#patch-policies). Also `POST /rollouts`, `PUT /rollouts/{id}`, `DELETE /rollouts/{id}`, `POST /rollouts/{id}/resume`. See [Rollouts](#rollouts). |
 
 `GET /openapi.json` is the one operation that needs no token. Every write is made in
 one transaction (all of it happens or none of it does) and is recorded in your
@@ -201,7 +207,7 @@ Every error is `application/problem+json`
 
 Send your own `X-Request-Id` (up to 64 letters, digits, `.`, `_`, or `-`) to have it
 echoed back. A `409` for a group name that is taken also carries `group_id` (the
-group that has the name), and `group_not_empty` carries `host_count`.
+group that has the name), and `group_not_empty` carries `host_count`, and `group_in_rollout` carries `rollout_id`.
 
 | Status | `code` | Meaning |
 | --- | --- | --- |
@@ -217,6 +223,11 @@ group that has the name), and `group_not_empty` carries `host_count`.
 | 405 | `method_not_allowed` | The method is not allowed on that path. |
 | 409 | `conflict` | A group name is taken by another group (`group_id` names it). |
 | 409 | `group_not_empty` | A group that still has hosts cannot be deleted (`host_count`). |
+| 409 | `group_from_tag` | The host's group is set by a tag, so it cannot be moved by hand. Change its tags. |
+| 409 | `group_changed` | The host is not in the group named by `only_if_group_id`. Nothing was changed. |
+| 409 | `tag_in_use` | Another group already follows the tag (`group_id` names it). |
+| 409 | `tag_conflict` | The host would carry the tags of two tag-based groups. |
+| 409 | `group_in_rollout` | A group that is in a rollout cannot be deleted. Take it out of the rollout first (`rollout_id` names it). |
 | 409 | `idempotency_key_reused` | The `Idempotency-Key` was already used with a different request. |
 | 409 | `job_already_finished` | The job has finished and cannot be cancelled. |
 | 409 | `job_not_cancellable` | A queued hold or release job, or a restart, cannot be cancelled. |
@@ -227,6 +238,7 @@ group that has the name), and `group_not_empty` carries `host_count`.
 | 422 | `too_many_hosts` | A group of more than 500 hosts was named as a target. |
 | 422 | `too_many_schedules` | The organization would pass 10,000 pending scheduled jobs. |
 | 422 | `too_many_groups` | The organization would pass 2,000 groups. |
+| 422 | `too_many_tags` | A host carries at most 20 tags. |
 | 422 | `package_not_installed` | A hold names a package the host does not have installed. |
 | 422 | `unsupported_host` | The host's operating system has no package holds. |
 | 422 | `invalid_acknowledgement` | The acknowledgement is not valid. See [Acknowledge a vulnerability](#acknowledge-a-vulnerability). |
@@ -312,6 +324,58 @@ list in the report holds at most 50 entries and has a `*_total` beside it.
 An organization can have one report running at a time and can start 6 a minute. A
 second report while one runs is `429` with `code: report_in_progress` and
 `Retry-After: 5`.
+
+## Alert destinations
+
+Two operations let you read the [alert destinations](/docs/integrations/alerts/) of your
+organization and what was sent to them. Both need the `read` scope.
+
+- `GET /alerts/destinations` returns `{"data": [...]}` with one entry for each destination:
+  `id`, `kind`, `name`, `host`, `event_types`, `enabled`, `disabled_reason`,
+  `last_delivery_at`, `last_delivery_status`, and `created_at`. It is not paged, because an
+  organization has at most 10.
+- `GET /alerts/deliveries` returns the delivery log, newest first, as
+  `{"data": [...], "next_cursor": ...}`. Each delivery has `id`, `destination` (`id` and
+  `name`), `event_id`, `event_type`, `status`, `attempts`, `http_status`, `error`, `ticket`,
+  `created_at`, `last_attempt_at`, and `next_attempt_at`. It accepts `destination_id`,
+  `status`, `limit`, and `cursor`. Deliveries are kept for 30 days.
+
+An address, a signing secret, or a credential is never returned. You cannot create or
+change a destination with an API token: do that on the Alerts page, as an owner.
+
+## Sub-organizations
+
+`GET /sub-organizations` returns one row for your organization and one for each of its
+[sub-organizations](/docs/account-billing/sub-organizations/), with a total. It needs
+the `read` scope and a token of your organization. The sub-organizations listed are
+the ones the member who created the token can see in the app: all of them for an
+owner, and the ones the member has access to otherwise. It returns numbers only: the
+hosts, groups, and jobs of a sub-organization are not read through the token of your
+organization. An organization without sub-organizations gets one row.
+
+SysWard prepares one of these reports at a time for an organization. A request that
+arrives while another is being prepared gets `429` with the code `report_in_progress`
+and a `Retry-After` header.
+
+The first entry is your own organization (`parent: true`). `target_days` is the
+remediation target used for `over_target`.
+
+```bash
+curl -sS "https://sysward.com/api/v2/sub-organizations" \
+  -H "Authorization: Bearer $SYSWARD_TOKEN"
+```
+
+```json
+{
+  "target_days": 30,
+  "organizations": [
+    {"id": 12, "name": "Example MSP", "parent": true, "hosts": 4, "hosts_offline": 0, "open_findings": 3, "over_target": 0, "kev_open": 0},
+    {"id": 57, "name": "Client A", "parent": false, "hosts": 38, "hosts_offline": 2, "open_findings": 21, "over_target": 4, "kev_open": 1}
+  ],
+  "total": {"hosts": 42, "hosts_offline": 2, "open_findings": 24, "over_target": 4, "kev_open": 1},
+  "generated_at": "2026-12-08T15:04:05Z"
+}
+```
 
 ## Worked examples
 
@@ -423,6 +487,11 @@ curl -sS "https://sysward.com/api/v2/vulnerabilities/CVE-2024-6387" \
   "severity": "high",
   "known_exploited": false,
   "epss": 0.0123,
+  "cvss_score": 8.1,
+  "cvss_version": "3.1",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "risk_score": 59,
+  "risk_estimated": false,
   "fix_available": true,
   "affected_host_count": 1,
   "acknowledged": false,
@@ -443,6 +512,13 @@ curl -sS "https://sysward.com/api/v2/vulnerabilities/CVE-2024-6387" \
 A CVE that none of your hosts has is `404`, the same answer as for an unknown CVE.
 `GET /vulnerabilities` lists every open CVE, and takes the filters `severity`,
 `known_exploited`, `fix_available`, `acknowledged`, and `group_id`.
+
+`cvss_score` is the CVSS base score from the National Vulnerability Database, with its
+version in `cvss_version`. It is `null` when no score is known. `risk_score` is a
+number from 0 to 100 built from the CVSS score, CISA's Known Exploited
+Vulnerabilities catalog, and EPSS. `risk_estimated` is `true` when no CVSS score was
+known and the severity was used in its place. See
+[The risk score](/docs/using-sysward/cves/#the-risk-score) for the rule.
 
 ### Create a patch job (dry run first)
 
@@ -519,6 +595,43 @@ the package is not a plain package name, and SysWard never creates a job for one
 Follow a job with `GET /jobs/{id}`, whose `status` is `pending`, `completed`,
 `failed`, or `cancelled`. Cancel one that has not started with `DELETE /jobs/{id}`.
 
+### Tag a host
+
+This needs a token with the `manage` scope. The request replaces the host's whole tag
+list: a tag you leave out is removed, and an empty list removes them all. See
+[Tags and tag-based groups](/docs/using-sysward/tags/) for what a tag may contain.
+
+```bash
+curl -sS -X PUT "https://sysward.com/api/v2/hosts/1412/tags" \
+  -H "Authorization: Bearer $SYSWARD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"tags": ["env:prod", "role:web"]}'
+```
+
+```json
+{
+  "host_id": 1412,
+  "tags": ["env:prod", "role:web"],
+  "changed": true,
+  "group": { "id": 7, "name": "Production" }
+}
+```
+
+`group` is where the host is afterwards. If `env:prod` is the tag a group follows,
+the host is now in that group. List hosts by tag with `GET /hosts?tag=env:prod`, and
+the tags in use, with the number of hosts and the group each belongs to, with
+`GET /tags`.
+
+Make a group follow a tag with `PUT /groups/{id}/tag` and `{"tag": "env:prod"}`, or
+create it that way with `"match_tag"` in `POST /groups`. `{"tag": null}` goes back
+to choosing members by hand.
+
+A tag write that puts hosts into a group whose
+[patch policy](/docs/using-sysward/patch-policies/) is switched on needs the `patch`
+scope as well as `manage`, because those hosts are then patched in the group's
+window. Without it the answer is `403` with `code: insufficient_scope` and nothing
+changes.
+
 ### Move a host to a group
 
 This needs a token with the `manage` scope. Use `{"group_id": null}` to take the host
@@ -545,6 +658,17 @@ curl -sS -X PUT "https://sysward.com/api/v2/hosts/1412/group" \
 An agent started with `-group NAME` puts its host back in the group called `NAME`
 every time it checks in. When that would undo your move, `reverts_at_next_check_in` is
 `true` and `agent_group` shows the name the agent reported.
+
+To act on what you read earlier, add `only_if_group_id`. The move is then made only if
+the host is in that group at the moment of the write. If somebody has moved it in the
+meantime, nothing is changed and the answer is `409` with `code: group_changed`.
+
+```bash
+curl -sS -X PUT "https://sysward.com/api/v2/hosts/1412/group" \
+  -H "Authorization: Bearer $SYSWARD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"group_id": null, "only_if_group_id": 7}'
+```
 
 ### Acknowledge a vulnerability
 
@@ -587,6 +711,50 @@ curl -sS -X PUT "https://sysward.com/api/v2/vulnerabilities/CVE-2024-6387/acknow
 Recording the decision a CVE already has is a success with `changed: false`. To bring a
 CVE back into the open lists, send `DELETE` to the same path, which answers `204`.
 
+### Import a scanner export
+
+`POST /scanner-imports` stores the findings of a vulnerability scanner's CSV export
+and matches its hosts to your SysWard hosts. It needs the `manage` scope. Send the
+file as the request body with `Content-Type: text/csv`. `name` is a label for your own
+reference, and `source` names the layout (`tenable`, `qualys`, `rapid7`,
+`crowdstrike`, or `generic`). Leave `source` out to have the layout recognised from
+the header row.
+
+```bash
+curl -sS -X POST "https://sysward.com/api/v2/scanner-imports?name=december-scan.csv" \
+  -H "Authorization: Bearer $SYSWARD_TOKEN" \
+  -H "Content-Type: text/csv" \
+  --data-binary @december-scan.csv
+```
+
+```json
+{
+  "id": 41,
+  "source": "tenable",
+  "name": "december-scan.csv",
+  "rows_read": 1840,
+  "rows_skipped": 212,
+  "findings": 1311,
+  "hosts_matched": 37,
+  "hosts_unmatched": 4,
+  "created_at": "2026-12-08T09:30:00Z",
+  "created_by": null,
+  "via_api": true
+}
+```
+
+`GET /scanner-imports/41` returns the hosts that matched none of yours and the
+findings by CVE. For each CVE it gives the number of hosts the scanner reported
+(`hosts`), how many of those are SysWard hosts (`matched_hosts`), on how many of those
+SysWard has the CVE open (`seen_hosts`), and on how many a fixed version is published
+(`fixable_hosts`).
+
+A file can be up to 10 MB. A file that is not CSV text, or whose columns are not
+recognised, is refused with `422` and a `code` that says why, and nothing is stored.
+Your organization keeps its 10 most recent imports, can run one import at a time, and
+can start 6 a minute. See [Scanner imports](/docs/using-sysward/scanner-imports/) for
+the supported exports and how hosts are matched.
+
 ## Patch policies
 
 A [patch policy](/docs/using-sysward/patch-policies/) patches a group automatically
@@ -619,8 +787,8 @@ after patching. Leaving it out of a `PUT` switches it off. Each run in `runs` ha
 `reboots`, the number of hosts sent a restart in that window, and each host in a
 preview has `reboot_required` and `can_restart`.
 
-A restart is a job of type `reboot` with the value `restart` in
-`GET /jobs` (filter with `type=reboot`). It cannot be cancelled: `DELETE /jobs/{id}` answers `409` with
+A restart is a job of type `reboot` with the value `restart` in `GET /jobs` (filter
+with `type=reboot`). It cannot be cancelled: `DELETE /jobs/{id}` answers `409` with
 the code `job_not_cancellable`, because the job is handed to the host in the request
 that queues it.
 
@@ -643,6 +811,67 @@ switched on, or remove a policy. These requests are refused with `403` and the c
 - deleting a group that has a policy
 
 Deleting a group deletes its policy, and the audit log records both.
+
+## Rollouts
+
+A [rollout](/docs/using-sysward/rollouts/) patches groups one after another.
+
+| Operation | Scope | What it does |
+| --- | --- | --- |
+| `GET /rollouts` | `read` | Lists the rollouts by name, with their groups in order. There are at most 50, so the list is not paged. |
+| `GET /rollouts/{id}` | `read` | Returns a rollout with what each group is doing or waiting for. A stopped rollout says why, with the failed jobs in `stopped.failures`. |
+| `POST /rollouts` | `patch` and `manage` | Creates a rollout. It answers `201`. |
+| `PUT /rollouts/{id}` | `patch` and `manage` | Replaces the rollout's name, settings, and groups. |
+| `DELETE /rollouts/{id}` | `patch` and `manage` | Removes the rollout. It answers `204`. |
+| `POST /rollouts/{id}/resume` | `patch` and `manage` | Resumes a stopped rollout. The request has no body. A rollout that is not stopped gets `409` with the code `conflict`. |
+
+Creating, changing, deleting, and resuming need a token with **both** the `patch` and
+`manage` scopes. A token with only one of them is refused with `403`.
+
+`POST` and `PUT` need all five fields:
+
+| Field | Value |
+| --- | --- |
+| `name` | 1 to 100 characters. |
+| `enabled` | `true` or `false`. A rollout that is off is kept and holds nothing back. |
+| `wait_minutes` | From 0 to 43200 (30 days). |
+| `max_failed_jobs` | From 0 to 10000. More failed jobs than this in a group stops the rollout. |
+| `groups` | The group IDs in the order they are patched, from 2 to 20. A group can be in one rollout only. |
+
+A group that does not exist and a group of another organization are refused with the
+same `400`. An organization can have 50 rollouts.
+
+```bash
+curl -sS -X POST "https://sysward.com/api/v2/rollouts" \
+  -H "Authorization: Bearer $SYSWARD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Staging then production", "enabled": true, "wait_minutes": 1440, "max_failed_jobs": 0, "groups": [9, 7]}'
+```
+
+The response:
+
+```json
+{
+  "id": 3,
+  "name": "Staging then production",
+  "enabled": true,
+  "wait_minutes": 1440,
+  "max_failed_jobs": 0,
+  "stopped": null,
+  "stages": [
+    {"position": 0, "group_id": 9, "group_name": "Staging", "policy": null, "state": "first", "after_group_id": null,
+     "pending_jobs": 0, "failed_jobs": 0, "ready_at": null, "next_window": null, "last_run": null},
+    {"position": 1, "group_id": 7, "group_name": "Production", "policy": null, "state": "waiting_policy", "after_group_id": 9,
+     "pending_jobs": 0, "failed_jobs": 0, "ready_at": null, "next_window": null, "last_run": null}
+  ],
+  "updated_at": "2026-12-08T10:00:00Z"
+}
+```
+
+Each stage's `state` is one of `first`, `released`, `ready`, `waiting_run`,
+`waiting_jobs`, `waiting_policy`, `no_policy`, `failed`, `stopped`, or `off`. They
+match the lines on the Rollouts page. `GET /groups/{id}/policy` also returns
+`rollout`, the group's place in a rollout, or `null`.
 
 ## On the appliance
 
@@ -679,3 +908,4 @@ get it. It works the same way as on the hosted service, with these differences:
 
 - Look up any operation in the [API reference](/docs/integrations/api-reference/).
 - Let an AI assistant use SysWard through the [MCP server](/docs/integrations/mcp/).
+- See what your tokens changed on the [API activity](/docs/integrations/api-activity/) page.

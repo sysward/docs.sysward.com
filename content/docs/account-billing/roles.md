@@ -25,17 +25,23 @@ in the organization.
 | Change your own profile (password, two-factor authentication, email preferences) | Yes | Yes | Yes |
 | Upgrade packages, schedule upgrades, and cancel jobs and schedules | Yes | Yes | No |
 | Create and delete groups, and move hosts between groups | Yes | Yes | No |
-| Add hosts (see the install command and the agent API key) | Yes | Yes | No |
+| Change a host's tags and the tag a group follows | Yes | Yes | No |
+| Add hosts (see the install command and the agent API key, and install new hosts with that key) | Yes | Yes | No |
 | Delete hosts | Yes | Yes | No |
 | Hold and release packages | Yes | Yes | No |
 | Change a group's [patch policy](/docs/using-sysward/patch-policies/) | Yes | Yes | No |
 | See and preview a group's patch policy | Yes | Yes | Yes |
+| Create, change, delete, and resume [rollouts](/docs/using-sysward/rollouts/) | Yes | Yes | No |
+| See rollouts | Yes | Yes | Yes |
 | Acknowledge vulnerabilities | Yes | Yes | No |
+| Upload and delete [scanner imports](/docs/using-sysward/scanner-imports/) | Yes | Yes | No |
 | Run managed macOS updates and Homebrew upgrades | Yes | No | No |
 | Change organization settings and the webhook | Yes | No | No |
 | Invite and remove members, and change their roles | Yes | No | No |
 | Configure [single sign-on](/docs/account-billing/single-sign-on/) | Yes | No | No |
 | See the [audit log](/docs/account-billing/audit-log/) | Yes | No | No |
+| See the [API activity](/docs/integrations/api-activity/) of their own tokens and apps | Yes | Yes | Yes |
+| See the API activity of every member's tokens and apps | Yes | No | No |
 
 ## The organization's creator
 
@@ -65,6 +71,19 @@ Members that sign in through
 [single sign-on](/docs/account-billing/single-sign-on/) can also receive their role
 from the groups their identity provider sends. See
 [Group mappings](/docs/account-billing/single-sign-on/#group-mappings).
+
+## Roles in sub-organizations
+
+A member has a separate role in each [sub-organization](/docs/account-billing/sub-organizations/)
+they can access, and it does not have to match their role in your own organization.
+The roles mean the same in every organization.
+
+## Roles and the agent API key
+
+Each member has an agent API key, and the install command carries it. A new host can be
+installed with the key of an owner or a patch operator. If you make a member read-only,
+hosts already installed with their key keep reporting, and their key no longer adds new
+hosts. Use an owner's or a patch operator's key in install scripts and images.
 
 ## Roles and API tokens
 

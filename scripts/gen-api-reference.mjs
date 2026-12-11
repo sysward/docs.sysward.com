@@ -198,10 +198,12 @@ function operations() {
 
 function scopeOf({ method, op, path }) {
   if (Array.isArray(op.security) && op.security.length === 0) return null;
-  if (method === "get") return "read";
-  const m = /Needs the `(patch|manage)`\s+scope/.exec(op.description ?? "");
+  if (method === "get") return ["read"];
+  const both = /Needs\s+both\s+the\s+`(patch|manage)`\s+and\s+the\s+`(patch|manage)`\s+scope/.exec(op.description ?? "");
+  if (both) return [both[1], both[2]];
+  const m = /Needs\s+the\s+`(patch|manage)`\s+scope/.exec(op.description ?? "");
   if (!m) throw new Error(`${method.toUpperCase()} ${path}: cannot tell which scope this write needs`);
-  return m[1];
+  return [m[1]];
 }
 
 const KNOWN_CODES = new Set(
@@ -246,7 +248,11 @@ function renderOperation(entry) {
   }
 
   const scope = scopeOf(entry);
-  out.push(scope ? `**Required scope:** ${code(scope)}` : "**Required scope:** none. No token is needed.");
+  out.push(
+    scope
+      ? `**Required ${scope.length > 1 ? "scopes" : "scope"}:** ${scope.map(code).join(" and ")}`
+      : "**Required scope:** none. No token is needed.",
+  );
 
   const params = [...shared, ...(op.parameters ?? [])].map((p) => {
     const r = deref(p);

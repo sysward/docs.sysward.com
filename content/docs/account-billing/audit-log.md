@@ -40,8 +40,13 @@ Each entry records:
 - Patch policies, and each window in which a policy queued something or restarted
   hosts
 - Vulnerability acknowledgements
+- Scanner imports (uploads and deletions)
 - Managed macOS updates
 - API tokens and connected apps
+
+Members who are not owners can see the part of the log that is about their own API
+tokens and connected apps on the [API activity](/docs/integrations/api-activity/)
+page.
 
 A refused single sign-on attempt appears with the reason. The person who was refused
 sees only a general message. See

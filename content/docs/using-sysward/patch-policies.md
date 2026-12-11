@@ -156,6 +156,12 @@ nothing until you switch it on again. **Remove policy** deletes it. Neither canc
 jobs that are already queued. Deleting a group deletes its policy and the record of
 its past windows, and the audit log records **Removed a patch policy** as well.
 
+## Patch groups in order
+
+To patch a test group first and a production group later, put the groups in a
+[rollout](/docs/using-sysward/rollouts/). Each group keeps its own policy, and a later
+group is patched only after the group before it has finished cleanly.
+
 ## Who can change a policy
 
 Owners and patch operators can change a policy. Changing one needs both the
@@ -183,7 +189,8 @@ These actions are recorded in the [audit log](/docs/account-billing/audit-log/):
   registered host into a group with a policy switched on
 
 A **Ran a patch policy** or **Restarted hosts for a patch policy** entry shows
-**System** as where it came from and records the member who last saved the policy. Use the **Patch policies** filter to list only
+**System** as where it came from and records the member who last saved the policy.
+Use the **Patch policies** filter to list only
 these entries.
 
 ## Use the API or an assistant

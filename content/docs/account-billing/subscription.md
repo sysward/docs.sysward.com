@@ -26,6 +26,12 @@ capacity. SysWard is priced per agent — **$1.00 / agent / month**. You'll see:
 Use **Manage Account** to sign in to the billing portal, where you can view
 invoices, update payment details, or change your plan.
 
+## Sub-organizations
+
+A [sub-organization](/docs/account-billing/sub-organizations/) is covered by your
+organization's subscription. On the hosted free plan, the host limit counts the hosts
+of your organization and all its sub-organizations together.
+
 ## Managing billing
 
 <a href="/images/subscription_manage_account.png" target=_blank><img src="/images/subscription_manage_account.png" alt="Manage Account button" class="img-fluid rounded"/></a>
