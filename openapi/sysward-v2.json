@@ -49,6 +49,10 @@
       "description": "Patch jobs and scheduled jobs."
     },
     {
+      "name": "Alerts",
+      "description": "Where alerts are sent, and whether they arrived."
+    },
+    {
       "name": "Export",
       "description": "Whole-set exports as a stream."
     },
@@ -2307,6 +2311,143 @@
         }
       }
     },
+    "/alerts/destinations": {
+      "get": {
+        "operationId": "listAlertDestinations",
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "List alert destinations",
+        "description": "The places the organisation's alerts are sent, as on the Alerts page: signed webhooks, Microsoft Teams,\nJira and ServiceNow. Oldest first. An organisation has at most ten, so the list is not paged.\n\n`host` is the host name of the destination's address. The address itself, its signing secret and any\ncredential are never returned, by this or any other operation. A destination that SysWard turned off\nafter repeated failed deliveries has `enabled: false` and `disabled_reason: too_many_failures`.\n\nDestinations are added and changed in the web app by an owner or an admin. No token can do it.\n",
+        "responses": {
+          "200": {
+            "description": "The destinations.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertDestinationList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": 3,
+                      "kind": "webhook",
+                      "name": "Ops hook",
+                      "host": "hooks.example.com",
+                      "event_types": [
+                        "host.offline",
+                        "security_updates.pending"
+                      ],
+                      "enabled": true,
+                      "disabled_reason": null,
+                      "last_delivery_at": "2026-12-08T14:00:03Z",
+                      "last_delivery_status": "delivered",
+                      "created_at": "2026-12-01T09:12:00Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/alerts/deliveries": {
+      "get": {
+        "operationId": "listAlertDeliveries",
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "List alert deliveries",
+        "description": "Each event SysWard sent, or is still trying to send, to a destination. Newest first. Deliveries are\nkept for 30 days.\n\n`status` is `pending` (waiting for its first attempt or a retry, see `next_attempt_at`), `sending`,\n`delivered` or `failed` (given up after five attempts, or not retried at all). `http_status` is what the\ndestination answered on the last attempt, when it answered. `error` says why the last attempt failed:\n`unreachable` (no connection could be made, or the address is not one SysWard sends to), `timeout`,\n`http_error` (an answer that was not\n2xx: a destination that rejects the credential answers 401 or 403), `bad_secret` (SysWard could not\nread the destination's stored address or secret: enter them again on the Alerts page), `disabled`\n(the destination was turned off) or `internal`. What the destination wrote in its answer is never stored. `ticket` is the key or\nnumber of the ticket a Jira or ServiceNow destination created.\n\n`destination_id` that belongs to another organisation, or to none, gives an empty list.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "destination_id",
+            "in": "query",
+            "description": "Only deliveries to this destination.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Only deliveries in this state.",
+            "schema": {
+              "$ref": "#/components/schemas/AlertDeliveryStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of deliveries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertDeliveryList"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": 9120,
+                      "destination": {
+                        "id": 3,
+                        "name": "Ops hook"
+                      },
+                      "event_id": "evt_1042",
+                      "event_type": "host.offline",
+                      "status": "delivered",
+                      "attempts": 1,
+                      "http_status": 200,
+                      "error": null,
+                      "ticket": null,
+                      "created_at": "2026-12-08T14:00:00Z",
+                      "last_attempt_at": "2026-12-08T14:00:03Z",
+                      "next_attempt_at": null
+                    }
+                  ],
+                  "next_cursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/export/hosts": {
       "get": {
         "operationId": "exportHosts",
@@ -4553,6 +4694,225 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Schedule"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `cursor` to get the next page. `null` on the last page."
+          }
+        }
+      },
+      "AlertDestination": {
+        "type": "object",
+        "description": "A place alerts are sent. Never carries the address beyond its host, a secret or a credential.",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "host",
+          "event_types",
+          "enabled",
+          "disabled_reason",
+          "last_delivery_at",
+          "last_delivery_status",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 3
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "webhook",
+              "teams",
+              "jira",
+              "servicenow"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Ops hook"
+          },
+          "host": {
+            "type": "string",
+            "description": "The host name of the destination's address.",
+            "example": "hooks.example.com"
+          },
+          "event_types": {
+            "type": "array",
+            "description": "The events this destination receives.",
+            "items": {
+              "type": "string",
+              "example": "host.offline"
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "disabled_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why SysWard turned the destination off; `null` when it did not.",
+            "example": "too_many_failures"
+          },
+          "last_delivery_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_delivery_status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "delivered",
+              "failed",
+              null
+            ],
+            "description": "How the most recent finished delivery ended; `null` before the first."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AlertDestinationList": {
+        "type": "object",
+        "description": "Every alert destination of the organisation.",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertDestination"
+            }
+          }
+        }
+      },
+      "AlertDeliveryStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "sending",
+          "delivered",
+          "failed"
+        ]
+      },
+      "AlertDelivery": {
+        "type": "object",
+        "required": [
+          "id",
+          "destination",
+          "event_id",
+          "event_type",
+          "status",
+          "attempts",
+          "http_status",
+          "error",
+          "ticket",
+          "created_at",
+          "last_attempt_at",
+          "next_attempt_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 9120
+          },
+          "destination": {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "example": 3
+              },
+              "name": {
+                "type": "string",
+                "example": "Ops hook"
+              }
+            }
+          },
+          "event_id": {
+            "type": "string",
+            "description": "The same for every destination the event went to.",
+            "example": "evt_1042"
+          },
+          "event_type": {
+            "type": "string",
+            "example": "host.offline"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AlertDeliveryStatus"
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 1
+          },
+          "http_status": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The status the destination answered with on the last attempt; `null` when it did not answer.",
+            "example": 200
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "unreachable",
+              "timeout",
+              "http_error",
+              "bad_secret",
+              "disabled",
+              "internal",
+              null
+            ],
+            "description": "Why the last attempt failed; `null` when it did not."
+          },
+          "ticket": {
+            "type": "string",
+            "nullable": true,
+            "description": "The ticket a Jira or ServiceNow destination created.",
+            "example": "OPS-7"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_attempt_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "next_attempt_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the next attempt is due, while `status` is `pending`."
+          }
+        }
+      },
+      "AlertDeliveryList": {
+        "type": "object",
+        "description": "A page of alert deliveries.",
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertDelivery"
             }
           },
           "next_cursor": {

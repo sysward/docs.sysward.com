@@ -3,7 +3,7 @@ title: "Webhooks & Notifications"
 description: "Get notified in Slack or Discord — or by email — when new security updates are found on your servers."
 lead: ""
 date: 2026-07-09T00:00:00+00:00
-lastmod: 2026-07-09T00:00:00+00:00
+lastmod: 2026-12-08T00:00:00+00:00
 draft: false
 images: []
 menu:
@@ -15,6 +15,10 @@ toc: true
 
 SysWard alerts you when **new security updates** are detected on your servers —
 through a chat webhook and by email.
+
+This page covers the Slack or Discord address on Organization Settings, which keeps working
+as described here. For signed webhooks, Microsoft Teams, Jira, ServiceNow, host-offline
+alerts, weekly digests, and scheduled reports, see [Alerts](/docs/integrations/alerts/).
 
 ## Slack & Discord webhooks
 

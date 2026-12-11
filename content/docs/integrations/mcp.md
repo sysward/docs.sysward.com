@@ -132,6 +132,7 @@ These are available to every connection.
 | `get_vulnerability` | One CVE with its description and the hosts it affects, the package, the installed version, and the fixed version on each. |
 | `list_jobs` | Patch jobs with host, type, package, status, and times; a failed job carries the host's error output. Filters: `status`, `type`, `host_id`, `created_after`. Finished jobs are kept for 90 days. |
 | `get_job` | One patch job by ID. |
+| `list_alert_destinations` | Lists your alert destinations (webhook, Teams, Jira, and ServiceNow) with their events, whether each is on, and how its last delivery went. It never returns an address, secret, or credential. |
 | `patch_compliance` | The evidence behind the Compliance page for a period: CVE data coverage, known-exploited CVEs against CISA due dates, and how quickly critical and high findings are fixed. |
 
 ### Patch access
