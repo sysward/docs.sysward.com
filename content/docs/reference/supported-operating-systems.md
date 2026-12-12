@@ -13,7 +13,7 @@ weight: 10
 toc: true
 ---
 
-The SysWard agent runs on Linux and identifies your distribution from
+The SysWard Linux agent identifies your distribution from
 `/etc/os-release`. It manages packages using each distribution's native package
 manager:
 
@@ -28,4 +28,9 @@ Package holds are honored per package manager (`apt-mark hold`, `yum`/`dnf`
 versionlock, and the equivalents), so the packages you
 [hold](/docs/using-sysward/agents/) stay pinned during upgrades.
 
-{{< alert icon="💡" text="The agent is Linux-only. Make sure your servers run a supported distribution with its standard package manager available." >}}
+The agent also runs on Apple Silicon and Intel Macs
+([install on a Mac](/docs/getting-started/install/#install-on-a-mac)) and on
+x64 Windows 11 25H2 and 26H2 and Windows Server 2019, 2022, and 2025
+([install on Windows](/docs/getting-started/windows/)).
+
+{{< alert icon="💡" text="For Linux, make sure your servers run a supported distribution with its standard package manager available." >}}

@@ -16,7 +16,8 @@ toc: true
 
 The **Install Agent** page in your dashboard shows a one-line installer with
 your organization's API key already filled in. Run it on each Linux server you
-want to manage.
+want to manage. For a Mac, see [Install on a Mac](#install-on-a-mac); for Windows,
+see [Install the agent on Windows](/docs/getting-started/windows/).
 
 <a href="/images/installation.png" target=_blank><img src="/images/installation.png" alt="SysWard Install Agent page showing the one-line installer" class="img-fluid rounded"/></a>
 
@@ -42,6 +43,23 @@ Run it as `root` or with `sudo` — the installer writes to `/opt/sysward`.
 After the first run the agent is scheduled with cron and continues to check in
 on its own, reporting installed packages and executing any jobs you queue from
 the dashboard.
+
+## Install on a Mac
+
+On the **Install Agent** page, choose **macOS (Apple Silicon or Intel)** and run
+the command it shows in Terminal. It works on Apple Silicon and Intel Macs, and
+macOS may ask for your administrator password:
+
+```bash
+/usr/bin/curl -fsSL https://sysward.com/install.sh | sudo /usr/bin/env SYSWARD_URL=https://sysward.com API_KEY=YOUR_API_KEY /bin/sh
+```
+
+The installer registers a launchd service that checks in every five minutes. To
+remove the agent from a Mac:
+
+```bash
+/usr/bin/curl -fsSL https://sysward.com/install.sh | sudo /bin/sh -s -- --uninstall
+```
 
 ## Requirements
 
