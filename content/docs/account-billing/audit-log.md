@@ -37,7 +37,8 @@ Each entry records:
 - Groups, and moving or deleting hosts
 - Upgrade jobs and schedules
 - Package holds
-- Patch policies, and each window in which a policy queued something
+- Patch policies, and each window in which a policy queued something or restarted
+  hosts
 - Vulnerability acknowledgements
 - Scanner imports (uploads and deletions)
 - Managed macOS updates

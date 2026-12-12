@@ -105,7 +105,7 @@ A group's own page shows its place in a rollout in the **Automatic patching** se
 A rollout stops when more jobs failed in the group before than **Failed jobs allowed
 before it stops**.
 
-- Failed upgrade jobs count. Cancelled jobs do not.
+- Upgrade jobs and restart jobs count as failures. Cancelled jobs do not.
 - Failed jobs are counted over every window of the group before since the later group
   was last patched, so a clean window does not hide an earlier one that failed.
 - A job whose host never comes back has not finished, so it holds the rollout, and the
@@ -117,7 +117,9 @@ before it stops**.
 - The stop is recorded when the next group's window opens. Before that, the page
   already shows the failed jobs and says the rollout will stop.
 - While a rollout is stopped, no later group is patched, whatever its window. A group
-  that had started its window when the rollout stopped patches no more hosts in it.
+  that had started its window when the rollout stopped patches no more hosts in it. A
+  host that was already patched in that window still gets the restart its policy asks
+  for.
 - A stopped rollout stays stopped when you edit it, switch it off and on, or change
   the order of its groups. Only **Resume** starts it again.
 - The first group keeps its windows while the rollout is stopped, so you can see a fix
