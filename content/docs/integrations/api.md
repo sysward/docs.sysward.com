@@ -583,6 +583,7 @@ The answer has the same shape, with `dry_run: false` and real job IDs. The reque
 | `upgrade_all` | Every pending update on each host, except held packages and ones already queued. On a Mac: every pending Homebrew update. |
 | `upgrade_packages` | The packages in `packages` (1 to 100 names), where each is a pending update. |
 | `fix_vulnerability` | What fixes the CVE in `cve` on each host. |
+| `upgrade_homebrew_casks` | Every pending Homebrew cask (application) update on each Mac. Formulae are left alone. A host that is not a Mac is skipped with `unsupported_host`. |
 
 Name the targets with `hosts` (1 to 500 host IDs) or `group_id`, never both. Add
 `run_at` (RFC 3339, in the future, at most 366 days ahead) to schedule the jobs
@@ -591,6 +592,11 @@ got no job are in `skipped` with a `reason`: `held`, `already_queued`,
 `already_scheduled`, `not_pending`, `invalid_name`, `unsupported_host`,
 `shared_identity`, or `no_fix`. `invalid_name` means the name the host reported for
 the package is not a plain package name, and SysWard never creates a job for one.
+
+On a Windows host, `upgrade_all` includes the pending Chocolatey and WinGet
+upgrades, and `upgrade_packages` takes their names as the Pending tab shows them,
+for example `winget/7zip.7zip`. If the host stopped offering that version since its
+last check-in, the package is skipped with `not_pending`.
 
 A Mac is included for Homebrew upgrades only, and only for a token created by an
 owner of the organization. It is never included with `run_at`: there are no

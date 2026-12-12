@@ -1,9 +1,9 @@
 ---
 title: "Windows hosts"
-description: "What SysWard shows and does for a Windows host: updates, holds, vulnerabilities, reboot status, and Chocolatey."
+description: "What SysWard shows and does for a Windows host: updates, holds, vulnerabilities, reboot status, Chocolatey and WinGet."
 lead: ""
 date: 2026-12-07T00:00:00+00:00
-lastmod: 2026-12-07T00:00:00+00:00
+lastmod: 2026-12-08T00:00:00+00:00
 draft: false
 images: []
 menu:
@@ -60,8 +60,45 @@ matched against published CVEs as well.
 ## Chocolatey and WinGet
 
 SysWard lists the Chocolatey packages and the machine-wide WinGet packages
-installed on the host. You can upgrade individual Chocolatey packages.
+installed on the host. When a newer version of one is available, it appears on
+the host's **Pending** tab next to the Windows updates, in the **Chocolatey** or
+**WinGet** section, with the installed version and the version it would move to.
+
+Select **Upgrade** on a row to upgrade that package. **Apply updates** includes
+these packages along with the Windows updates. The host installs exactly the
+version shown. If a newer version is published before the job runs, the job
+fails with "no longer offered" and the row shows the new version after the
+host's next check-in.
+
+### What WinGet upgrades need on the host
+
+- Windows 11, or Windows Server 2025.
+- PowerShell 7 and the `Microsoft.WinGet.Client` PowerShell module, both
+  installed for all users under `C:\Program Files`.
+- A version of the SysWard agent that reports WinGet upgrades. A host with an
+  earlier agent lists its WinGet packages and offers no upgrades for them.
+
+### Which WinGet packages are offered
+
+A WinGet package is offered for upgrade when all of these are true:
+
+- It is installed for the whole machine, not for one user.
+- It comes from the `winget` community repository or another repository of the
+  same type that the host is set up to use. Packages from the Microsoft Store
+  are not offered.
+- WinGet itself reports an upgrade for it.
+- It is installed once on the host.
+
+Upgrades run silently as the system account, with no one signed in. An
+application that is open may need to be closed first; if its installer says the
+application is in use, the job fails with that reason and nothing changes.
+
+Through the [REST API](/docs/integrations/api/) and
+[MCP](/docs/integrations/mcp/), name a WinGet package as it appears on the
+Pending tab, for example `winget/7zip.7zip`.
 
 ## Not available on Windows
 
-- Upgrading WinGet packages. WinGet packages are listed only.
+- Installing software that is not on the host yet. SysWard upgrades what is
+  installed.
+- Upgrading WinGet packages installed for one user, or from the Microsoft Store.
