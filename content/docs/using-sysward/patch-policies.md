@@ -93,6 +93,50 @@ by the size of the change: 02:30 becomes 03:30 where clocks skip from 02:00 to 0
 On the day clocks go back, a repeated start time begins once,
 at its first occurrence.
 
+## Restart hosts after patching
+
+A policy can also restart the hosts that need it. Tick **Restart hosts that need it
+after patching** in the policy form. The setting is off unless you turn it on, and
+nothing else in SysWard restarts a host.
+
+A host is restarted when all of these are true:
+
+- The window is open.
+- The host has had its turn in this window, and every update the policy queued for it
+  has finished and succeeded. A host with an update that failed or was cancelled is
+  not restarted in that window.
+- The host has checked in since its turn and reports that it needs a restart.
+- The host runs Linux with an agent that supports restarts. Hosts on other operating
+  systems, and hosts with an older agent, are left running. The preview shows which
+  hosts can be restarted.
+
+What to expect:
+
+- **Hosts in a group are not staggered.** Every host that meets the conditions can
+  restart within the same few minutes. Put hosts that must not be down together in
+  separate groups with separate windows.
+- A host is restarted at most once per window. A restart that fails is not tried
+  again until the next window.
+- The agent checks again that the host needs a restart when the job arrives. If the
+  host no longer needs one, the agent does nothing and the host's history shows
+  **Restart not done**.
+- The agent schedules the restart one minute ahead (`shutdown -r +1`), reports the
+  result, and finishes its check-in before the host goes down. People logged in to the
+  host see the usual shutdown notice.
+- A host whose updates finish after the window closes is not restarted until the next
+  window.
+- A restart is sent only while at least three minutes of the window are left, and the
+  agent skips a restart that would begin after the window closes. The window is the
+  one the policy has now: if you shorten or move it, restarts follow the new times.
+- A restart that has been sent to a host cannot be cancelled. To stop further
+  restarts, untick the setting and save the policy.
+
+The host's [history](/docs/using-sysward/history/) shows **Restart requested**, then
+**Restart scheduled**, **Restart failed**, or **Restart not done**. **Restart failed**
+with "the host did not report back" means SysWard sent the restart and never received
+the agent's report, so check the host. The policy's list of past windows shows how
+many hosts each window restarted.
+
 ## What a policy leaves alone
 
 - Packages on [hold](/docs/using-sysward/agents/#held-and-unheld-packages) on a host
@@ -139,11 +183,14 @@ These actions are recorded in the [audit log](/docs/account-billing/audit-log/):
 - **Saved a patch policy**
 - **Removed a patch policy**
 - **Ran a patch policy**, for each window in which a policy queued something
+- **Restarted hosts for a patch policy**, once for each window in which a policy
+  restarted hosts
 - **Moved a host**, with **System** as where it came from, when a check-in puts a
   registered host into a group with a policy switched on
 
-A **Ran a patch policy** entry shows **System** as where it came from and records the
-member who last saved the policy. Use the **Patch policies** filter to list only
+A **Ran a patch policy** or **Restarted hosts for a patch policy** entry shows
+**System** as where it came from and records the member who last saved the policy.
+Use the **Patch policies** filter to list only
 these entries.
 
 ## Use the API or an assistant
