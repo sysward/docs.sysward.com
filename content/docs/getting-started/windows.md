@@ -35,6 +35,9 @@ Use an activated Windows installation or an active evaluation.
   shows the commands with your API key and the publisher name filled in. Choose
   **Windows** in its **Operating system** list.
 
+If **Windows** is not in that list, the Windows agent is not yet available on your
+SysWard. Contact support to ask when it will be.
+
 The simplest way to install is to copy the commands from that page. The rest of
 this page explains what they do.
 
